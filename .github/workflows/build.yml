@@ -47,6 +47,9 @@ jobs:
           godot=$HOME/godot/Godot_v$GODOT-stable_linux.x86_64
           mkdir -p $RUNNER_TEMP/web
           $godot --headless --path . --import
+          $godot --headless --path . --script check_story.gd
+          $godot --headless --path . --quit-after 120 2>&1 | tee $RUNNER_TEMP/run.log
+          ! grep -E "SCRIPT ERROR|Parse Error" $RUNNER_TEMP/run.log
           $godot --headless --path . --export-release "Web" $RUNNER_TEMP/web/index.html
           test -f $RUNNER_TEMP/web/index.wasm
 
