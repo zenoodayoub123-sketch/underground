@@ -10,6 +10,8 @@ const Shop := preload("res://shop.gd")
 
 const Quest := preload("res://quest.gd")
 
+const Decor := preload("res://decor.gd")
+
 const TILE := 2.0
 const CAMERA_OFFSET := Vector3(0.0, 9.0, 7.0)
 ## '#' wall, '.' floor, 'L' floor with lamp, 'P' player start, 'S' scrap, 'T' trader, 'M' guide
@@ -39,6 +41,9 @@ var _lamps: Array[OmniLight3D] = []
 func _ready() -> void:
 	_build_environment()
 	_build_map()
+	var decor := Decor.new()
+	add_child(decor)
+	decor.build(MAP)
 	_build_camera_and_hud()
 
 
@@ -53,14 +58,14 @@ func _build_environment() -> void:
 	env.background_mode = Environment.BG_COLOR
 	env.background_color = Color(0.03, 0.03, 0.05)
 	env.ambient_light_source = Environment.AMBIENT_SOURCE_COLOR
-	env.ambient_light_color = Color(0.3, 0.38, 0.6)
+	env.ambient_light_color = Color(0.45, 0.36, 0.38)
 	env.ambient_light_energy = 0.55
 	env.tonemap_mode = Environment.TONE_MAPPER_FILMIC
 	env.glow_enabled = true
 	env.glow_intensity = 0.7
 	env.glow_bloom = 0.1
 	env.fog_enabled = true
-	env.fog_light_color = Color(0.1, 0.12, 0.2)
+	env.fog_light_color = Color(0.2, 0.11, 0.07)
 	env.fog_density = 0.012
 	var world := WorldEnvironment.new()
 	world.environment = env
@@ -84,8 +89,10 @@ func _flicker_lamps() -> void:
 
 
 func _build_map() -> void:
-	var floor_mesh := _box_mesh(Vector3(TILE, 0.2, TILE), Color(0.22, 0.21, 0.2))
-	var wall_mesh := _box_mesh(Vector3(TILE, 2.0, TILE), Color(0.35, 0.24, 0.18))
+	var floor_mesh := _box_mesh(Vector3(TILE, 0.2, TILE), Color(0.34, 0.27, 0.22))
+	_add_grime(floor_mesh.material)
+	var wall_mesh := _box_mesh(Vector3(TILE, 2.0, TILE), Color(0.55, 0.33, 0.21))
+	_add_grime(wall_mesh.material)
 	var wall_shape := BoxShape3D.new()
 	wall_shape.size = wall_mesh.size
 
@@ -109,6 +116,24 @@ func _build_map() -> void:
 					_player = Player.new()
 					_player.position = pos
 					add_child(_player)
+
+
+## Procedural stains so floors and walls are not flat colours.
+func _add_grime(material: StandardMaterial3D) -> void:
+	var noise := FastNoiseLite.new()
+	noise.frequency = 0.03
+	noise.fractal_octaves = 4
+	var ramp := Gradient.new()
+	ramp.set_color(0, Color(0.55, 0.45, 0.4))
+	ramp.set_color(1, Color(1.15, 1.05, 0.95))
+	var texture := NoiseTexture2D.new()
+	texture.noise = noise
+	texture.color_ramp = ramp
+	texture.seamless = true
+	material.albedo_texture = texture
+	material.uv1_triplanar = true
+	material.uv1_world_triplanar = true
+	material.uv1_scale = Vector3.ONE * 0.25
 
 
 func _box_mesh(size: Vector3, color: Color) -> BoxMesh:
@@ -181,7 +206,7 @@ func _build_camera_and_hud() -> void:
 	_player.joystick = joystick
 
 	var title := Label.new()
-	title.text = "THE UNDERGROUND v0.4"
+	title.text = "THE UNDERGROUND v0.5"
 	title.position = Vector2(24, 16)
 	title.add_theme_font_size_override("font_size", 28)
 	layer.add_child(title)
