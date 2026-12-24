@@ -52,6 +52,12 @@ func _process(_delta: float) -> void:
 	_boots.visible = near and not has_boots
 
 
+func add_coins(amount: int) -> void:
+	coins += amount
+	_apply()
+	_save()
+
+
 func _on_sell() -> void:
 	var earned := _scrap.sell_all(PRICES)
 	if earned > 0:

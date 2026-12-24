@@ -21,6 +21,12 @@ func _ready() -> void:
 	add_child(collision)
 
 	add_child(_model)
+	var glow := OmniLight3D.new()
+	glow.position.y = 1.8
+	glow.light_color = Color(0.7, 0.85, 1.0)
+	glow.light_energy = 0.7
+	glow.omni_range = 4.0
+	add_child(glow)
 	var body := CapsuleMesh.new()
 	body.radius = 0.4
 	body.height = 1.4

@@ -8,9 +8,11 @@ const Scrap := preload("res://scrap.gd")
 
 const Shop := preload("res://shop.gd")
 
+const Quest := preload("res://quest.gd")
+
 const TILE := 2.0
 const CAMERA_OFFSET := Vector3(0.0, 9.0, 7.0)
-## '#' wall, '.' floor, 'L' floor with lamp, 'P' player start, 'S' scrap, 'T' trader
+## '#' wall, '.' floor, 'L' floor with lamp, 'P' player start, 'S' scrap, 'T' trader, 'M' guide
 const MAP: Array[String] = [
 	"###############",
 	"#L.S..#.....L.#",
@@ -21,7 +23,7 @@ const MAP: Array[String] = [
 	"####.#####S####",
 	"#....#.T.#...S#",
 	"#.L.......#.L.#",
-	"#S...#.P.#....#",
+	"#S...#.PM#....#",
 	"#..S.#...#.S..#",
 	"###############",
 ]
@@ -30,6 +32,8 @@ var _player: Player
 var _camera: Camera3D
 var _trader_position := Vector3.ZERO
 var _scrap_positions: Array[Vector3] = []
+var _guide_position := Vector3.ZERO
+var _lamps: Array[OmniLight3D] = []
 
 
 func _ready() -> void:
@@ -39,6 +43,7 @@ func _ready() -> void:
 
 
 func _process(delta: float) -> void:
+	_flicker_lamps()
 	var target := _player.position + CAMERA_OFFSET
 	_camera.position = _camera.position.lerp(target, 1.0 - exp(-8.0 * delta))
 
@@ -48,11 +53,34 @@ func _build_environment() -> void:
 	env.background_mode = Environment.BG_COLOR
 	env.background_color = Color(0.03, 0.03, 0.05)
 	env.ambient_light_source = Environment.AMBIENT_SOURCE_COLOR
-	env.ambient_light_color = Color(0.45, 0.5, 0.65)
-	env.ambient_light_energy = 0.7
+	env.ambient_light_color = Color(0.3, 0.38, 0.6)
+	env.ambient_light_energy = 0.55
+	env.tonemap_mode = Environment.TONE_MAPPER_FILMIC
+	env.glow_enabled = true
+	env.glow_intensity = 0.7
+	env.glow_bloom = 0.1
+	env.fog_enabled = true
+	env.fog_light_color = Color(0.1, 0.12, 0.2)
+	env.fog_density = 0.012
 	var world := WorldEnvironment.new()
 	world.environment = env
 	add_child(world)
+
+	# Cold, dim light leaking from above; gives walls and characters shadows.
+	var sky := DirectionalLight3D.new()
+	sky.rotation_degrees = Vector3(-55.0, 35.0, 0.0)
+	sky.light_color = Color(0.5, 0.65, 1.0)
+	sky.light_energy = 0.45
+	sky.shadow_enabled = true
+	sky.directional_shadow_max_distance = 30.0
+	add_child(sky)
+
+
+func _flicker_lamps() -> void:
+	var time := Time.get_ticks_msec() / 1000.0
+	for i in _lamps.size():
+		var wave := sin(time * 7.0 + i * 2.1) * sin(time * 13.0 + i)
+		_lamps[i].light_energy = 2.4 + wave * 0.25
 
 
 func _build_map() -> void:
@@ -67,6 +95,8 @@ func _build_map() -> void:
 			var pos := Vector3(x * TILE, 0.0, z * TILE)
 			_add_mesh(floor_mesh, pos + Vector3.DOWN * 0.1)
 			match cell:
+				"M":
+					_guide_position = pos
 				"S":
 					_scrap_positions.append(pos)
 				"T":
@@ -115,8 +145,25 @@ func _add_lamp(pos: Vector3) -> void:
 	lamp.position = pos
 	lamp.light_color = Color(1.0, 0.7, 0.35)
 	lamp.light_energy = 2.0
-	lamp.omni_range = 8.0
+	lamp.omni_range = 7.0
+	lamp.omni_attenuation = 1.3
 	add_child(lamp)
+	_lamps.append(lamp)
+
+	var bulb_material := StandardMaterial3D.new()
+	bulb_material.albedo_color = Color(1.0, 0.75, 0.4)
+	bulb_material.emission_enabled = true
+	bulb_material.emission = Color(1.0, 0.65, 0.3)
+	bulb_material.emission_energy_multiplier = 3.0
+	var bulb := SphereMesh.new()
+	bulb.radius = 0.18
+	bulb.height = 0.36
+	bulb.material = bulb_material
+	var instance := MeshInstance3D.new()
+	instance.mesh = bulb
+	instance.position = pos
+	instance.cast_shadow = GeometryInstance3D.SHADOW_CASTING_SETTING_OFF
+	add_child(instance)
 
 
 func _build_camera_and_hud() -> void:
@@ -134,7 +181,7 @@ func _build_camera_and_hud() -> void:
 	_player.joystick = joystick
 
 	var title := Label.new()
-	title.text = "THE UNDERGROUND v0.3"
+	title.text = "THE UNDERGROUND v0.4"
 	title.position = Vector2(24, 16)
 	title.add_theme_font_size_override("font_size", 28)
 	layer.add_child(title)
@@ -145,6 +192,10 @@ func _build_camera_and_hud() -> void:
 	shop.position = _trader_position
 	add_child(shop)
 	shop.setup(_player, scrap, layer)
+	var quest := Quest.new()
+	quest.position = _guide_position
+	add_child(quest)
+	quest.setup(_player, scrap, shop, layer)
 	_add_rotate_notice(layer)
 
 
