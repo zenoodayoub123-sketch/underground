@@ -6,9 +6,11 @@ const Joystick := preload("res://joystick.gd")
 
 const Scrap := preload("res://scrap.gd")
 
+const Shop := preload("res://shop.gd")
+
 const TILE := 2.0
 const CAMERA_OFFSET := Vector3(0.0, 9.0, 7.0)
-## '#' wall, '.' floor, 'L' floor with lamp, 'P' player start, 'S' scrap
+## '#' wall, '.' floor, 'L' floor with lamp, 'P' player start, 'S' scrap, 'T' trader
 const MAP: Array[String] = [
 	"###############",
 	"#L.S..#.....L.#",
@@ -17,7 +19,7 @@ const MAP: Array[String] = [
 	"#..##....###..#",
 	"#.S....L...S..#",
 	"####.#####S####",
-	"#....#...#...S#",
+	"#....#.T.#...S#",
 	"#.L.......#.L.#",
 	"#S...#.P.#....#",
 	"#..S.#...#.S..#",
@@ -26,6 +28,7 @@ const MAP: Array[String] = [
 
 var _player: Player
 var _camera: Camera3D
+var _trader_position := Vector3.ZERO
 var _scrap_positions: Array[Vector3] = []
 
 
@@ -66,6 +69,8 @@ func _build_map() -> void:
 			match cell:
 				"S":
 					_scrap_positions.append(pos)
+				"T":
+					_trader_position = pos
 				"#":
 					_add_wall(wall_mesh, wall_shape, pos + Vector3.UP)
 				"L":
@@ -129,13 +134,17 @@ func _build_camera_and_hud() -> void:
 	_player.joystick = joystick
 
 	var title := Label.new()
-	title.text = "THE UNDERGROUND v0.2"
+	title.text = "THE UNDERGROUND v0.3"
 	title.position = Vector2(24, 16)
 	title.add_theme_font_size_override("font_size", 28)
 	layer.add_child(title)
 	var scrap := Scrap.new()
 	add_child(scrap)
 	scrap.setup(_player, layer, _scrap_positions)
+	var shop := Shop.new()
+	shop.position = _trader_position
+	add_child(shop)
+	shop.setup(_player, scrap, layer)
 	_add_rotate_notice(layer)
 
 

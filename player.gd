@@ -3,10 +3,10 @@ extends CharacterBody3D
 
 const Joystick := preload("res://joystick.gd")
 
-const SPEED := 5.0
 const TURN_RATE := 12.0
 
 var joystick: Joystick
+var speed := 5.0
 var _model := Node3D.new()
 
 
@@ -35,7 +35,7 @@ func _physics_process(delta: float) -> void:
 	if joystick and joystick.value != Vector2.ZERO:
 		input = joystick.value
 
-	velocity = Vector3(input.x, 0.0, input.y) * SPEED
+	velocity = Vector3(input.x, 0.0, input.y) * speed
 	move_and_slide()
 
 	if input.length() > 0.1:

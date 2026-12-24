@@ -1,6 +1,10 @@
 extends Node
 ## Scrap pieces in the world, the collect button and the inventory counter.
 
+signal changed
+
+const ActionButton := preload("res://action_button.gd")
+
 const KINDS: Array[String] = ["Metal", "Wire", "Battery"]
 const COLORS: Array[Color] = [Color(0.7, 0.75, 0.8), Color(0.9, 0.45, 0.2), Color(0.35, 0.9, 0.4)]
 const REACH := 1.6
@@ -10,7 +14,7 @@ var inventory := {"Metal": 0, "Wire": 0, "Battery": 0}
 var _player: Node3D
 var _items: Array[MeshInstance3D] = []
 var _nearest: MeshInstance3D
-var _button := Button.new()
+var _button := ActionButton.new()
 var _counter := Label.new()
 
 
@@ -27,16 +31,8 @@ func setup(player: Node3D, layer: CanvasLayer, positions: Array[Vector3]) -> voi
 	_counter.add_theme_font_size_override("font_size", 30)
 	layer.add_child(_counter)
 
-	# Touches are handled in _input so the button works while the joystick is held.
-	_button.text = "COLLECT"
-	_button.mouse_filter = Control.MOUSE_FILTER_IGNORE
-	_button.add_theme_font_size_override("font_size", 36)
-	_button.set_anchors_preset(Control.PRESET_BOTTOM_RIGHT)
-	_button.offset_left = -300
-	_button.offset_top = -180
-	_button.offset_right = -60
-	_button.offset_bottom = -60
-	_button.visible = false
+	_button.setup("COLLECT")
+	_button.tapped.connect(_on_tapped)
 	layer.add_child(_button)
 	_refresh()
 
@@ -54,13 +50,30 @@ func _process(delta: float) -> void:
 	_button.visible = _nearest != null
 
 
-func _input(event: InputEvent) -> void:
-	if _nearest == null:
-		return
-	var tapped: bool = event is InputEventScreenTouch and event.pressed \
-			and _button.get_global_rect().has_point(event.position)
-	if tapped or event.is_action_pressed("ui_accept"):
+func _on_tapped() -> void:
+	if _nearest:
 		_collect(_nearest)
+
+
+func _unhandled_input(event: InputEvent) -> void:
+	if event.is_action_pressed("ui_accept"):
+		_on_tapped()
+
+
+## Empties the inventory and returns what it is worth.
+func sell_all(prices: Dictionary) -> int:
+	var total := 0
+	for kind in KINDS:
+		total += inventory[kind] * prices[kind]
+		inventory[kind] = 0
+	_refresh()
+	return total
+
+
+func restore(saved: Dictionary) -> void:
+	for kind in KINDS:
+		inventory[kind] = saved.get(kind, 0)
+	_refresh()
 
 
 func _collect(item: MeshInstance3D) -> void:
@@ -68,6 +81,7 @@ func _collect(item: MeshInstance3D) -> void:
 	item.visible = false
 	inventory[item.get_meta("kind")] += 1
 	_refresh()
+	changed.emit()
 	await get_tree().create_timer(RESPAWN_SECONDS).timeout
 	item.visible = true
 
