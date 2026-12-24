@@ -1,10 +1,13 @@
 extends Node3D
 ## The trader: sells scrap for coins, buys upgrades, and saves progress.
 
+signal sold
+
 const Player := preload("res://player.gd")
 const Scrap := preload("res://scrap.gd")
 const SaveData := preload("res://save_data.gd")
 const ActionButton := preload("res://action_button.gd")
+const Story := preload("res://story.gd")
 
 const PRICES := {"Metal": 3, "Wire": 5, "Battery": 8}
 const BOOTS_PRICE := 40
@@ -35,8 +38,8 @@ func setup(player: Player, scrap: Scrap, layer: CanvasLayer,
 	_wallet.add_theme_color_override("font_color", Color(1.0, 0.8, 0.3))
 	layer.add_child(_wallet)
 
-	_sell.setup("SELL ALL", 0)
-	_boots.setup("BOOTS (%d)" % BOOTS_PRICE, 1)
+	_sell.setup(Story.text("sell"), 0)
+	_boots.setup(Story.text("boots") % BOOTS_PRICE, 1)
 	_sell.tapped.connect(_on_sell)
 	_boots.tapped.connect(_on_buy_boots)
 	layer.add_child(_sell)
@@ -63,6 +66,7 @@ func _on_sell() -> void:
 	var earned := _scrap.sell_all(PRICES)
 	if earned > 0:
 		add_coins(earned)
+		sold.emit()
 
 
 func _on_buy_boots() -> void:
@@ -75,7 +79,7 @@ func _on_buy_boots() -> void:
 
 
 func _apply() -> void:
-	_wallet.text = "Coins: %d" % _data.coins
+	_wallet.text = Story.text("coins") % _data.coins
 	if _data.has_boots:
 		_player.speed = BOOTS_SPEED
 
@@ -92,7 +96,7 @@ func _build_trader() -> void:
 	body.position.y = 0.8
 	add_child(body)
 	var tag := Label3D.new()
-	tag.text = "TRADER"
+	tag.text = Story.data()["npcs"]["trader"]["name"]
 	tag.position.y = 2.2
 	tag.font_size = 64
 	tag.billboard = BaseMaterial3D.BILLBOARD_ENABLED

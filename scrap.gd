@@ -4,6 +4,7 @@ extends Node
 signal changed
 
 const ActionButton := preload("res://action_button.gd")
+const Story := preload("res://story.gd")
 
 const KINDS: Array[String] = ["Metal", "Wire", "Battery"]
 const COLORS: Array[Color] = [Color(0.7, 0.75, 0.8), Color(0.9, 0.45, 0.2), Color(0.35, 0.9, 0.4)]
@@ -36,7 +37,7 @@ func setup(player: Node3D, layer: CanvasLayer, positions: Array[Vector3],
 	_counter.add_theme_font_size_override("font_size", 30)
 	layer.add_child(_counter)
 
-	_button.setup("COLLECT")
+	_button.setup(Story.text("collect"))
 	_button.tapped.connect(_on_tapped)
 	layer.add_child(_button)
 	_refresh()
@@ -105,5 +106,5 @@ func _spawn(pos: Vector3, kind: int) -> void:
 func _refresh() -> void:
 	var parts: PackedStringArray = []
 	for kind in KINDS:
-		parts.append("%s: %d" % [kind, inventory[kind]])
+		parts.append("%s: %d" % [Story.text(kind), inventory[kind]])
 	_counter.text = "   ".join(parts)

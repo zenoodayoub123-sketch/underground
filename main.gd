@@ -13,16 +13,17 @@ const Quest := preload("res://quest.gd")
 const Decor := preload("res://decor.gd")
 
 const SaveData := preload("res://save_data.gd")
+const Story := preload("res://story.gd")
 
 const TILE := 2.0
 ## Tiles per batch side. Small batches keep each one under the renderer's light limit.
 const CHUNK := 4
 const CAMERA_OFFSET := Vector3(0.0, 9.0, 7.0)
-## '#' wall, '.' floor, 'L' floor with lamp, 'P' player start, 'S' scrap, 'T' trader, 'M' guide
+## '#' wall, '.' floor, 'L' floor with lamp, 'P' player start, 'S' scrap, 'T' trader, 'M' guide, 'B' strange battery
 const MAP: Array[String] = [
 	"###############",
 	"#L.S..#.....L.#",
-	"#.....#.....S.#",
+	"#.....#...B.S.#",
 	"#..##....###..#",
 	"#..##....###..#",
 	"#.S....L...S..#",
@@ -38,7 +39,8 @@ var _player: Player
 var _camera: Camera3D
 var _trader_position := Vector3.ZERO
 var _scrap_positions: Array[Vector3] = []
-var _guide_position := Vector3.ZERO
+## Position of every marked map letter, used by story.json.
+var _spots := {}
 var _lamps: Array[OmniLight3D] = []
 
 
@@ -110,9 +112,9 @@ func _build_map() -> void:
 			var pos := Vector3(x * TILE, 0.0, z * TILE)
 			var chunk := Vector2i(x / CHUNK, z / CHUNK)
 			_queue(floors, chunk, pos + Vector3.DOWN * 0.1)
+			if cell != "#" and cell != ".":
+				_spots[cell] = pos
 			match cell:
-				"M":
-					_guide_position = pos
 				"S":
 					_scrap_positions.append(pos)
 				"T":
@@ -228,7 +230,7 @@ func _build_camera_and_hud() -> void:
 	_player.joystick = joystick
 
 	var title := Label.new()
-	title.text = "THE UNDERGROUND v0.6"
+	title.text = "THE UNDERGROUND v0.7"
 	title.position = Vector2(24, 16)
 	title.add_theme_font_size_override("font_size", 28)
 	layer.add_child(title)
@@ -240,9 +242,8 @@ func _build_camera_and_hud() -> void:
 	add_child(shop)
 	shop.setup(_player, scrap, layer, data)
 	var quest := Quest.new()
-	quest.position = _guide_position
 	add_child(quest)
-	quest.setup(_player, scrap, shop, layer, data)
+	quest.setup(_player, scrap, shop, layer, data, _spots)
 	_add_rotate_notice(layer)
 
 
@@ -253,7 +254,7 @@ func _add_rotate_notice(layer: CanvasLayer) -> void:
 	notice.mouse_filter = Control.MOUSE_FILTER_IGNORE
 	notice.set_anchors_preset(Control.PRESET_FULL_RECT)
 	var text := Label.new()
-	text.text = "Rotate your phone"
+	text.text = Story.text("rotate")
 	text.set_anchors_preset(Control.PRESET_FULL_RECT)
 	text.horizontal_alignment = HORIZONTAL_ALIGNMENT_CENTER
 	text.vertical_alignment = VERTICAL_ALIGNMENT_CENTER

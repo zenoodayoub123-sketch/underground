@@ -1,135 +1,190 @@
 extends Node3D
-## The guide: gives the first mission, tracks it, rewards it and saves it.
+## Runs the steps in story.json: talk, collect, sell and find.
 
 const Player := preload("res://player.gd")
 const Scrap := preload("res://scrap.gd")
 const Shop := preload("res://shop.gd")
 const SaveData := preload("res://save_data.gd")
 const ActionButton := preload("res://action_button.gd")
+const Dialog := preload("res://dialog.gd")
+const Story := preload("res://story.gd")
 
-enum State { NEW, ACTIVE, DONE }
-
-const GOAL := 3
-const REWARD := 20
 const REACH := 2.2
 
 var _data: SaveData
 var _player: Player
 var _shop: Shop
-var _talk := ActionButton.new()
+var _spots: Dictionary
+var _steps := Story.steps()
+var _talk := {}
+var _inspect := ActionButton.new()
 var _objective := Label.new()
-var _dialog := Label.new()
-var _timer := Timer.new()
+var _dialog := Dialog.new()
 var _marker := Label3D.new()
+var _item := MeshInstance3D.new()
 
 
 func setup(player: Player, scrap: Scrap, shop: Shop, layer: CanvasLayer,
-		data: SaveData) -> void:
+		data: SaveData, spots: Dictionary) -> void:
 	_data = data
 	_player = player
 	_shop = shop
-	_build_guide()
+	_spots = spots
 
 	_objective.position = Vector2(24, 60)
 	_objective.add_theme_font_size_override("font_size", 28)
 	_objective.add_theme_color_override("font_color", Color(0.5, 0.9, 1.0))
 	layer.add_child(_objective)
-
-	_dialog.anchor_left = 0.2
-	_dialog.anchor_right = 0.8
-	_dialog.offset_top = 130
-	_dialog.autowrap_mode = TextServer.AUTOWRAP_WORD_SMART
-	_dialog.horizontal_alignment = HORIZONTAL_ALIGNMENT_CENTER
-	_dialog.add_theme_font_size_override("font_size", 32)
-	_dialog.add_theme_constant_override("outline_size", 8)
-	_dialog.add_theme_color_override("font_outline_color", Color.BLACK)
-	_dialog.visible = false
 	layer.add_child(_dialog)
 
-	_timer.one_shot = true
-	_timer.timeout.connect(_dialog.hide)
-	add_child(_timer)
+	var npcs: Dictionary = Story.data()["npcs"]
+	for id: String in npcs:
+		# The trader's buttons use the two lower slots.
+		var button := ActionButton.new()
+		button.setup(Story.text("talk"), 2 if id == "trader" else 0)
+		button.tapped.connect(_on_talk.bind(id))
+		layer.add_child(button)
+		_talk[id] = button
+		if id != "trader":
+			_build_npc(npcs[id])
 
-	_talk.setup("TALK")
-	_talk.tapped.connect(_on_talk)
-	layer.add_child(_talk)
+	_inspect.setup(Story.text("inspect"))
+	_inspect.tapped.connect(_on_inspect)
+	layer.add_child(_inspect)
+	_build_item()
+
+	_marker.font_size = 140
+	_marker.modulate = Color(1.0, 0.85, 0.2)
+	_marker.billboard = BaseMaterial3D.BILLBOARD_ENABLED
+	add_child(_marker)
 
 	scrap.changed.connect(_on_collected)
+	shop.sold.connect(_on_sold)
 	_refresh()
 
 
-func _process(_delta: float) -> void:
-	_talk.visible = Vector2(position.x - _player.position.x,
-			position.z - _player.position.z).length() < REACH
+func _process(delta: float) -> void:
+	var step := _step()
+	for id: String in _talk:
+		var wanted: bool = id != "trader" or (step.get("type") == "talk" and step.get("npc") == id)
+		_talk[id].visible = wanted and _near(_npc_position(id))
+	_item.rotate_y(delta * 2.0)
+	_inspect.visible = _item.visible and _near(_item.position)
 
 
-func _on_talk() -> void:
-	if _data.quest_state == State.NEW:
-		_data.quest_state = State.ACTIVE
-		_say("Sami: New here? Bring me %d pieces of scrap. Look for the glowing cubes." % GOAL)
-	elif _data.quest_state == State.ACTIVE and _data.quest_progress >= GOAL:
-		_data.quest_state = State.DONE
-		_shop.add_coins(REWARD)
-		_say("Sami: Good work. Here are %d coins. Sell your scrap to the trader and buy boots." % REWARD)
-	elif _data.quest_state == State.ACTIVE:
-		_say("Sami: Not enough yet. Keep searching.")
-	else:
-		_say("Sami: Stay safe down here.")
+## The first step after the last completed one. Empty when the story is finished.
+func _step() -> Dictionary:
+	var next := 0
+	for i in _steps.size():
+		if _steps[i]["id"] == _data.quest_step:
+			next = i + 1
+	return _steps[next] if next < _steps.size() else {}
+
+
+func _complete(step: Dictionary) -> void:
+	_data.quest_step = step["id"]
+	_data.quest_progress = 0
+	if step.has("reward"):
+		_shop.add_coins(int(step["reward"]))
+	if step.has("say"):
+		_dialog.say(step["say"])
 	_data.save()
 	_refresh()
 
 
+func _on_talk(id: String) -> void:
+	var step := _step()
+	var npc: Dictionary = Story.data()["npcs"][id]
+	var mine: bool = step.get("npc") == id
+	if mine and step["type"] == "talk":
+		_complete(step)
+		return
+	var line: String = step.get("nag", "") if mine else ""
+	if line.is_empty():
+		line = npc.get("idle", "")
+	if not line.is_empty():
+		_dialog.say(["%s: %s" % [npc["name"], line]])
+
+
 func _on_collected() -> void:
-	if _data.quest_state == State.ACTIVE and _data.quest_progress < GOAL:
-		_data.quest_progress += 1
+	var step := _step()
+	if step.get("type") != "collect":
+		return
+	_data.quest_progress += 1
+	if _data.quest_progress >= int(step["count"]):
+		_complete(step)
+	else:
 		_data.save()
 		_refresh()
 
 
-func _say(text: String) -> void:
-	_dialog.text = text
-	_dialog.visible = true
-	_timer.start(5.0)
+func _on_sold() -> void:
+	if _step().get("type") == "sell":
+		_complete(_step())
+
+
+func _on_inspect() -> void:
+	if _step().get("type") == "find":
+		_complete(_step())
 
 
 func _refresh() -> void:
-	match _data.quest_state:
-		State.NEW:
-			_objective.text = "Goal: talk to Sami"
-			_marker.text = "!"
-		State.ACTIVE:
-			if _data.quest_progress >= GOAL:
-				_objective.text = "Goal: return to Sami"
-				_marker.text = "?"
-			else:
-				_objective.text = "Goal: collect scrap %d/%d" % [_data.quest_progress, GOAL]
-				_marker.text = ""
-		State.DONE:
-			_objective.text = ""
-			_marker.text = ""
+	var step := _step()
+	_item.visible = step.get("type") == "find"
+	if _item.visible:
+		_item.position = _spots[step["spot"]] + Vector3.UP * 0.6
+	_marker.visible = step.has("npc") and step.get("type") != "collect"
+	if _marker.visible:
+		_marker.text = "!"
+		_marker.position = _npc_position(step["npc"]) + Vector3.UP * 2.9
+
+	if step.is_empty():
+		_objective.text = Story.text("finished")
+		return
+	var goal: String = step["objective"].format({
+		"progress": _data.quest_progress, "count": int(step.get("count", 0))})
+	_objective.text = Story.text("goal") % goal
 
 
-func _build_guide() -> void:
+func _npc_position(id: String) -> Vector3:
+	return _spots[Story.data()["npcs"][id]["spot"]]
+
+
+func _near(pos: Vector3) -> bool:
+	return Vector2(pos.x - _player.position.x, pos.z - _player.position.z).length() < REACH
+
+
+func _build_npc(npc: Dictionary) -> void:
+	var pos: Vector3 = _spots[npc["spot"]]
 	var material := StandardMaterial3D.new()
-	material.albedo_color = Color(0.25, 0.65, 0.35)
+	material.albedo_color = Color(str(npc["color"]))
 	var mesh := CapsuleMesh.new()
 	mesh.radius = 0.45
 	mesh.height = 1.6
 	mesh.material = material
 	var body := MeshInstance3D.new()
 	body.mesh = mesh
-	body.position.y = 0.8
+	body.position = pos + Vector3.UP * 0.8
 	add_child(body)
 
 	var tag := Label3D.new()
-	tag.text = "SAMI"
-	tag.position.y = 2.1
+	tag.text = npc["name"]
+	tag.position = pos + Vector3.UP * 2.1
 	tag.font_size = 64
 	tag.billboard = BaseMaterial3D.BILLBOARD_ENABLED
 	add_child(tag)
 
-	_marker.position.y = 2.8
-	_marker.font_size = 140
-	_marker.modulate = Color(1.0, 0.85, 0.2)
-	_marker.billboard = BaseMaterial3D.BILLBOARD_ENABLED
-	add_child(_marker)
+
+func _build_item() -> void:
+	var material := StandardMaterial3D.new()
+	material.albedo_color = Color(0.3, 0.8, 1.0)
+	material.emission_enabled = true
+	material.emission = Color(0.3, 0.8, 1.0)
+	material.emission_energy_multiplier = 3.0
+	var mesh := CylinderMesh.new()
+	mesh.top_radius = 0.2
+	mesh.bottom_radius = 0.2
+	mesh.height = 0.6
+	mesh.material = material
+	_item.mesh = mesh
+	add_child(_item)

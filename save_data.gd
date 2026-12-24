@@ -3,13 +3,14 @@ extends RefCounted
 
 const PATH := "user://save.cfg"
 const OLD_QUEST_PATH := "user://quest.cfg"
-const VERSION := 2
+const VERSION := 3
 
 var player_id := ""
 var coins := 0
 var has_boots := false
 var inventory := {}
-var quest_state := 0
+## Id of the last completed story step.
+var quest_step := ""
 var quest_progress := 0
 var _writable := true
 
@@ -29,13 +30,11 @@ func load_game() -> void:
 	if player_id.is_empty():
 		player_id = "%08x%08x" % [randi(), randi()]
 
-	# Version 1 kept the quest in its own file.
-	var quest := file
-	if not file.has_section("quest"):
-		quest = ConfigFile.new()
-		quest.load(OLD_QUEST_PATH)
-	quest_state = quest.get_value("quest", "state", 0)
-	quest_progress = quest.get_value("quest", "progress", 0)
+	if file.get_value("meta", "version", 1) >= 3:
+		quest_step = file.get_value("quest", "step", "")
+		quest_progress = file.get_value("quest", "progress", 0)
+	else:
+		_migrate_quest(file)
 	save()
 
 
@@ -48,8 +47,25 @@ func save() -> void:
 	file.set_value("player", "coins", coins)
 	file.set_value("player", "boots", has_boots)
 	file.set_value("player", "inventory", inventory)
-	file.set_value("quest", "state", quest_state)
+	file.set_value("quest", "step", quest_step)
 	file.set_value("quest", "progress", quest_progress)
 	var error := file.save(PATH)
 	if error != OK:
 		push_warning("Save failed: %s" % error_string(error))
+
+
+## Versions 1 and 2 stored a single mission as a state number (version 1 in its own file).
+func _migrate_quest(file: ConfigFile) -> void:
+	var quest := file
+	if not file.has_section("quest"):
+		quest = ConfigFile.new()
+		quest.load(OLD_QUEST_PATH)
+	var state: int = quest.get_value("quest", "state", 0)
+	var progress: int = quest.get_value("quest", "progress", 0)
+	if state == 2:
+		quest_step = "return_sami"
+	elif state == 1 and progress >= 3:
+		quest_step = "collect_scrap"
+	elif state == 1:
+		quest_step = "meet_sami"
+		quest_progress = progress
