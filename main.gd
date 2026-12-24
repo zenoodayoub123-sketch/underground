@@ -4,26 +4,29 @@ extends Node3D
 const Player := preload("res://player.gd")
 const Joystick := preload("res://joystick.gd")
 
+const Scrap := preload("res://scrap.gd")
+
 const TILE := 2.0
 const CAMERA_OFFSET := Vector3(0.0, 9.0, 7.0)
-## '#' wall, '.' floor, 'L' floor with lamp, 'P' player start
+## '#' wall, '.' floor, 'L' floor with lamp, 'P' player start, 'S' scrap
 const MAP: Array[String] = [
 	"###############",
-	"#L....#.....L.#",
-	"#.....#.......#",
+	"#L.S..#.....L.#",
+	"#.....#.....S.#",
 	"#..##....###..#",
 	"#..##....###..#",
-	"#......L......#",
-	"####.#####.####",
-	"#....#...#....#",
+	"#.S....L...S..#",
+	"####.#####S####",
+	"#....#...#...S#",
 	"#.L.......#.L.#",
-	"#....#.P.#....#",
-	"#....#...#....#",
+	"#S...#.P.#....#",
+	"#..S.#...#.S..#",
 	"###############",
 ]
 
 var _player: Player
 var _camera: Camera3D
+var _scrap_positions: Array[Vector3] = []
 
 
 func _ready() -> void:
@@ -61,6 +64,8 @@ func _build_map() -> void:
 			var pos := Vector3(x * TILE, 0.0, z * TILE)
 			_add_mesh(floor_mesh, pos + Vector3.DOWN * 0.1)
 			match cell:
+				"S":
+					_scrap_positions.append(pos)
 				"#":
 					_add_wall(wall_mesh, wall_shape, pos + Vector3.UP)
 				"L":
@@ -124,10 +129,13 @@ func _build_camera_and_hud() -> void:
 	_player.joystick = joystick
 
 	var title := Label.new()
-	title.text = "THE UNDERGROUND v0.1.1"
+	title.text = "THE UNDERGROUND v0.2"
 	title.position = Vector2(24, 16)
 	title.add_theme_font_size_override("font_size", 28)
 	layer.add_child(title)
+	var scrap := Scrap.new()
+	add_child(scrap)
+	scrap.setup(_player, layer, _scrap_positions)
 	_add_rotate_notice(layer)
 
 
