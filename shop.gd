@@ -3,16 +3,15 @@ extends Node3D
 
 const Player := preload("res://player.gd")
 const Scrap := preload("res://scrap.gd")
+const SaveData := preload("res://save_data.gd")
 const ActionButton := preload("res://action_button.gd")
 
 const PRICES := {"Metal": 3, "Wire": 5, "Battery": 8}
 const BOOTS_PRICE := 40
 const BOOTS_SPEED := 7.0
 const REACH := 2.2
-const SAVE_PATH := "user://save.cfg"
 
-var coins := 0
-var has_boots := false
+var _data: SaveData
 var _player: Player
 var _scrap: Scrap
 var _sell := ActionButton.new()
@@ -20,7 +19,9 @@ var _boots := ActionButton.new()
 var _wallet := Label.new()
 
 
-func setup(player: Player, scrap: Scrap, layer: CanvasLayer) -> void:
+func setup(player: Player, scrap: Scrap, layer: CanvasLayer,
+		data: SaveData) -> void:
+	_data = data
 	_player = player
 	_scrap = scrap
 	_build_trader()
@@ -41,63 +42,42 @@ func setup(player: Player, scrap: Scrap, layer: CanvasLayer) -> void:
 	layer.add_child(_sell)
 	layer.add_child(_boots)
 
-	_load()
-	_scrap.changed.connect(_save)
+	_apply()
+	_scrap.changed.connect(_data.save)
 
 
 func _process(_delta: float) -> void:
 	var near := Vector2(position.x - _player.position.x,
 			position.z - _player.position.z).length() < REACH
 	_sell.visible = near
-	_boots.visible = near and not has_boots
+	_boots.visible = near and not _data.has_boots
 
 
 func add_coins(amount: int) -> void:
-	coins += amount
+	_data.coins += amount
 	_apply()
-	_save()
+	_data.save()
 
 
 func _on_sell() -> void:
 	var earned := _scrap.sell_all(PRICES)
 	if earned > 0:
-		coins += earned
-		_apply()
-		_save()
+		add_coins(earned)
 
 
 func _on_buy_boots() -> void:
-	if has_boots or coins < BOOTS_PRICE:
+	if _data.has_boots or _data.coins < BOOTS_PRICE:
 		return
-	coins -= BOOTS_PRICE
-	has_boots = true
+	_data.coins -= BOOTS_PRICE
+	_data.has_boots = true
 	_apply()
-	_save()
+	_data.save()
 
 
 func _apply() -> void:
-	_wallet.text = "Coins: %d" % coins
-	if has_boots:
+	_wallet.text = "Coins: %d" % _data.coins
+	if _data.has_boots:
 		_player.speed = BOOTS_SPEED
-
-
-func _save() -> void:
-	var file := ConfigFile.new()
-	file.set_value("player", "coins", coins)
-	file.set_value("player", "boots", has_boots)
-	file.set_value("player", "inventory", _scrap.inventory)
-	var error := file.save(SAVE_PATH)
-	if error != OK:
-		push_warning("Save failed: %s" % error_string(error))
-
-
-func _load() -> void:
-	var file := ConfigFile.new()
-	if file.load(SAVE_PATH) == OK:
-		coins = file.get_value("player", "coins", 0)
-		has_boots = file.get_value("player", "boots", false)
-		_scrap.restore(file.get_value("player", "inventory", {}))
-	_apply()
 
 
 func _build_trader() -> void:

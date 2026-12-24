@@ -12,7 +12,11 @@ const Quest := preload("res://quest.gd")
 
 const Decor := preload("res://decor.gd")
 
+const SaveData := preload("res://save_data.gd")
+
 const TILE := 2.0
+## Tiles per batch side. Small batches keep each one under the renderer's light limit.
+const CHUNK := 4
 const CAMERA_OFFSET := Vector3(0.0, 9.0, 7.0)
 ## '#' wall, '.' floor, 'L' floor with lamp, 'P' player start, 'S' scrap, 'T' trader, 'M' guide
 const MAP: Array[String] = [
@@ -93,6 +97,10 @@ func _build_map() -> void:
 	_add_grime(floor_mesh.material)
 	var wall_mesh := _box_mesh(Vector3(TILE, 2.0, TILE), Color(0.55, 0.33, 0.21))
 	_add_grime(wall_mesh.material)
+	var floors := {}
+	var walls := {}
+	var wall_body := StaticBody3D.new()
+	add_child(wall_body)
 	var wall_shape := BoxShape3D.new()
 	wall_shape.size = wall_mesh.size
 
@@ -100,7 +108,8 @@ func _build_map() -> void:
 		for x in MAP[z].length():
 			var cell: String = MAP[z][x]
 			var pos := Vector3(x * TILE, 0.0, z * TILE)
-			_add_mesh(floor_mesh, pos + Vector3.DOWN * 0.1)
+			var chunk := Vector2i(x / CHUNK, z / CHUNK)
+			_queue(floors, chunk, pos + Vector3.DOWN * 0.1)
 			match cell:
 				"M":
 					_guide_position = pos
@@ -109,13 +118,16 @@ func _build_map() -> void:
 				"T":
 					_trader_position = pos
 				"#":
-					_add_wall(wall_mesh, wall_shape, pos + Vector3.UP)
+					_queue(walls, chunk, pos + Vector3.UP)
+					_add_collision(wall_body, wall_shape, pos + Vector3.UP)
 				"L":
 					_add_lamp(pos + Vector3.UP * 2.2)
 				"P":
 					_player = Player.new()
 					_player.position = pos
 					add_child(_player)
+	_add_batches(floor_mesh, floors)
+	_add_batches(wall_mesh, walls)
 
 
 ## Procedural stains so floors and walls are not flat colours.
@@ -146,23 +158,31 @@ func _box_mesh(size: Vector3, color: Color) -> BoxMesh:
 	return mesh
 
 
-func _add_mesh(mesh: Mesh, pos: Vector3) -> void:
-	var instance := MeshInstance3D.new()
-	instance.mesh = mesh
-	instance.position = pos
-	add_child(instance)
+func _queue(batches: Dictionary, chunk: Vector2i, pos: Vector3) -> void:
+	if not batches.has(chunk):
+		batches[chunk] = []
+	batches[chunk].append(pos)
 
 
-func _add_wall(mesh: Mesh, shape: Shape3D, pos: Vector3) -> void:
-	var body := StaticBody3D.new()
-	body.position = pos
+## One draw call per chunk instead of one per tile.
+func _add_batches(mesh: Mesh, batches: Dictionary) -> void:
+	for positions: Array in batches.values():
+		var multimesh := MultiMesh.new()
+		multimesh.transform_format = MultiMesh.TRANSFORM_3D
+		multimesh.mesh = mesh
+		multimesh.instance_count = positions.size()
+		for i in positions.size():
+			multimesh.set_instance_transform(i, Transform3D(Basis.IDENTITY, positions[i]))
+		var instance := MultiMeshInstance3D.new()
+		instance.multimesh = multimesh
+		add_child(instance)
+
+
+func _add_collision(body: StaticBody3D, shape: Shape3D, pos: Vector3) -> void:
 	var collision := CollisionShape3D.new()
 	collision.shape = shape
+	collision.position = pos
 	body.add_child(collision)
-	var instance := MeshInstance3D.new()
-	instance.mesh = mesh
-	body.add_child(instance)
-	add_child(body)
 
 
 func _add_lamp(pos: Vector3) -> void:
@@ -192,6 +212,8 @@ func _add_lamp(pos: Vector3) -> void:
 
 
 func _build_camera_and_hud() -> void:
+	var data := SaveData.new()
+	data.load_game()
 	_camera = Camera3D.new()
 	_camera.fov = 60.0
 	_camera.position = _player.position + CAMERA_OFFSET
@@ -206,21 +228,21 @@ func _build_camera_and_hud() -> void:
 	_player.joystick = joystick
 
 	var title := Label.new()
-	title.text = "THE UNDERGROUND v0.5"
+	title.text = "THE UNDERGROUND v0.6"
 	title.position = Vector2(24, 16)
 	title.add_theme_font_size_override("font_size", 28)
 	layer.add_child(title)
 	var scrap := Scrap.new()
 	add_child(scrap)
-	scrap.setup(_player, layer, _scrap_positions)
+	scrap.setup(_player, layer, _scrap_positions, data.inventory)
 	var shop := Shop.new()
 	shop.position = _trader_position
 	add_child(shop)
-	shop.setup(_player, scrap, layer)
+	shop.setup(_player, scrap, layer, data)
 	var quest := Quest.new()
 	quest.position = _guide_position
 	add_child(quest)
-	quest.setup(_player, scrap, shop, layer)
+	quest.setup(_player, scrap, shop, layer, data)
 	_add_rotate_notice(layer)
 
 

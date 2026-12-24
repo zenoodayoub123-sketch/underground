@@ -10,7 +10,7 @@ const COLORS: Array[Color] = [Color(0.7, 0.75, 0.8), Color(0.9, 0.45, 0.2), Colo
 const REACH := 1.6
 const RESPAWN_SECONDS := 30.0
 
-var inventory := {"Metal": 0, "Wire": 0, "Battery": 0}
+var inventory: Dictionary
 var _player: Node3D
 var _items: Array[MeshInstance3D] = []
 var _nearest: MeshInstance3D
@@ -18,8 +18,13 @@ var _button := ActionButton.new()
 var _counter := Label.new()
 
 
-func setup(player: Node3D, layer: CanvasLayer, positions: Array[Vector3]) -> void:
+func setup(player: Node3D, layer: CanvasLayer, positions: Array[Vector3],
+		saved: Dictionary) -> void:
 	_player = player
+	# Shared with the save data, so changes here are what gets saved.
+	inventory = saved
+	for kind in KINDS:
+		inventory[kind] = inventory.get(kind, 0)
 	for i in positions.size():
 		_spawn(positions[i], i % KINDS.size())
 
@@ -68,12 +73,6 @@ func sell_all(prices: Dictionary) -> int:
 		inventory[kind] = 0
 	_refresh()
 	return total
-
-
-func restore(saved: Dictionary) -> void:
-	for kind in KINDS:
-		inventory[kind] = saved.get(kind, 0)
-	_refresh()
 
 
 func _collect(item: MeshInstance3D) -> void:

@@ -4,6 +4,7 @@ extends Node3D
 const Player := preload("res://player.gd")
 const Scrap := preload("res://scrap.gd")
 const Shop := preload("res://shop.gd")
+const SaveData := preload("res://save_data.gd")
 const ActionButton := preload("res://action_button.gd")
 
 enum State { NEW, ACTIVE, DONE }
@@ -11,10 +12,8 @@ enum State { NEW, ACTIVE, DONE }
 const GOAL := 3
 const REWARD := 20
 const REACH := 2.2
-const SAVE_PATH := "user://quest.cfg"
 
-var _state: int = State.NEW
-var _progress := 0
+var _data: SaveData
 var _player: Player
 var _shop: Shop
 var _talk := ActionButton.new()
@@ -24,7 +23,9 @@ var _timer := Timer.new()
 var _marker := Label3D.new()
 
 
-func setup(player: Player, scrap: Scrap, shop: Shop, layer: CanvasLayer) -> void:
+func setup(player: Player, scrap: Scrap, shop: Shop, layer: CanvasLayer,
+		data: SaveData) -> void:
+	_data = data
 	_player = player
 	_shop = shop
 	_build_guide()
@@ -54,7 +55,6 @@ func setup(player: Player, scrap: Scrap, shop: Shop, layer: CanvasLayer) -> void
 	layer.add_child(_talk)
 
 	scrap.changed.connect(_on_collected)
-	_load()
 	_refresh()
 
 
@@ -64,25 +64,25 @@ func _process(_delta: float) -> void:
 
 
 func _on_talk() -> void:
-	if _state == State.NEW:
-		_state = State.ACTIVE
+	if _data.quest_state == State.NEW:
+		_data.quest_state = State.ACTIVE
 		_say("Sami: New here? Bring me %d pieces of scrap. Look for the glowing cubes." % GOAL)
-	elif _state == State.ACTIVE and _progress >= GOAL:
-		_state = State.DONE
+	elif _data.quest_state == State.ACTIVE and _data.quest_progress >= GOAL:
+		_data.quest_state = State.DONE
 		_shop.add_coins(REWARD)
 		_say("Sami: Good work. Here are %d coins. Sell your scrap to the trader and buy boots." % REWARD)
-	elif _state == State.ACTIVE:
+	elif _data.quest_state == State.ACTIVE:
 		_say("Sami: Not enough yet. Keep searching.")
 	else:
 		_say("Sami: Stay safe down here.")
-	_save()
+	_data.save()
 	_refresh()
 
 
 func _on_collected() -> void:
-	if _state == State.ACTIVE and _progress < GOAL:
-		_progress += 1
-		_save()
+	if _data.quest_state == State.ACTIVE and _data.quest_progress < GOAL:
+		_data.quest_progress += 1
+		_data.save()
 		_refresh()
 
 
@@ -93,36 +93,20 @@ func _say(text: String) -> void:
 
 
 func _refresh() -> void:
-	match _state:
+	match _data.quest_state:
 		State.NEW:
 			_objective.text = "Goal: talk to Sami"
 			_marker.text = "!"
 		State.ACTIVE:
-			if _progress >= GOAL:
+			if _data.quest_progress >= GOAL:
 				_objective.text = "Goal: return to Sami"
 				_marker.text = "?"
 			else:
-				_objective.text = "Goal: collect scrap %d/%d" % [_progress, GOAL]
+				_objective.text = "Goal: collect scrap %d/%d" % [_data.quest_progress, GOAL]
 				_marker.text = ""
 		State.DONE:
 			_objective.text = ""
 			_marker.text = ""
-
-
-func _save() -> void:
-	var file := ConfigFile.new()
-	file.set_value("quest", "state", _state)
-	file.set_value("quest", "progress", _progress)
-	var error := file.save(SAVE_PATH)
-	if error != OK:
-		push_warning("Save failed: %s" % error_string(error))
-
-
-func _load() -> void:
-	var file := ConfigFile.new()
-	if file.load(SAVE_PATH) == OK:
-		_state = file.get_value("quest", "state", State.NEW)
-		_progress = file.get_value("quest", "progress", 0)
 
 
 func _build_guide() -> void:
