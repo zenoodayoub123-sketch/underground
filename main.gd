@@ -124,7 +124,30 @@ func _build_camera_and_hud() -> void:
 	_player.joystick = joystick
 
 	var title := Label.new()
-	title.text = "THE UNDERGROUND v0.1"
+	title.text = "THE UNDERGROUND v0.1.1"
 	title.position = Vector2(24, 16)
 	title.add_theme_font_size_override("font_size", 28)
 	layer.add_child(title)
+	_add_rotate_notice(layer)
+
+
+## iOS Safari cannot lock orientation, so cover the game while in portrait.
+func _add_rotate_notice(layer: CanvasLayer) -> void:
+	var notice := ColorRect.new()
+	notice.color = Color(0.03, 0.03, 0.05)
+	notice.mouse_filter = Control.MOUSE_FILTER_IGNORE
+	notice.set_anchors_preset(Control.PRESET_FULL_RECT)
+	var text := Label.new()
+	text.text = "Rotate your phone"
+	text.set_anchors_preset(Control.PRESET_FULL_RECT)
+	text.horizontal_alignment = HORIZONTAL_ALIGNMENT_CENTER
+	text.vertical_alignment = VERTICAL_ALIGNMENT_CENTER
+	text.add_theme_font_size_override("font_size", 80)
+	notice.add_child(text)
+	layer.add_child(notice)
+
+	var update := func() -> void:
+		var view := get_viewport().get_visible_rect().size
+		notice.visible = view.y > view.x
+	get_viewport().size_changed.connect(update)
+	update.call()
