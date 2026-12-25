@@ -91,11 +91,11 @@ func _apply() -> void:
 func _build_trader() -> void:
 	var npc: Dictionary = Story.data()["npcs"]["trader"]
 	var body := Character.new()
-	body.setup(npc["model"], npc["skin"])
+	body.setup(npc["look"])
 	add_child(body)
 	var tag := Label3D.new()
 	tag.text = Story.data()["npcs"]["trader"]["name"]
-	tag.position.y = 2.2
+	tag.position.y = 2.45
 	tag.font_size = 64
 	tag.billboard = BaseMaterial3D.BILLBOARD_ENABLED
 	add_child(tag)

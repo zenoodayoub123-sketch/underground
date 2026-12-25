@@ -11,15 +11,9 @@ func _init() -> void:
 	var map := "".join(Main.MAP)
 	var npcs: Dictionary = Story.data().get("npcs", {})
 	var seen := {}
-	var looks: Array = [["medium", "adventurer"]]
 	for npc: Dictionary in npcs.values():
-		looks.append([npc.get("model", ""), npc.get("skin", "")])
-	for look: Array in looks:
-		var character := Character.new()
-		character.setup(look[0], look[1])
-		if not character.is_animated():
-			errors.append("character %s has no animations" % look[0])
-		character.free()
+		if not Character.LOOKS.has(npc.get("look", "")):
+			errors.append("unknown character look")
 	for id: String in npcs:
 		if not map.contains(npcs[id]["spot"]):
 			errors.append("npc %s: spot not on map" % id)

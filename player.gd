@@ -32,7 +32,7 @@ func _ready() -> void:
 	glow.light_energy = 0.7
 	glow.omni_range = 4.0
 	add_child(glow)
-	_model.setup("medium", "adventurer")
+	_model.setup("hero")
 
 
 func _physics_process(delta: float) -> void:

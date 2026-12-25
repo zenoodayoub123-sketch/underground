@@ -34,24 +34,19 @@
   "sami": {
    "name": "سامي",
    "spot": "M",
-   "color": "#40a659",
    "idle": "ابقَ حذراً هنا في الأسفل.",
-   "model": "large",
-   "skin": "criminal"
+   "look": "sami"
   },
   "trader": {
    "name": "أبو الليل",
    "spot": "T",
-   "model": "small",
-   "skin": "skater_m"
+   "look": "trader"
   },
   "layla": {
    "name": "ليلى",
    "spot": "Y",
-   "color": "#d0607a",
    "idle": "اجمع المواد، ثم افتح الحقيبة قرب الورشة.",
-   "model": "feminine",
-   "skin": "skater_f"
+   "look": "layla"
   }
  },
  "chapters": [

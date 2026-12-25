@@ -179,13 +179,13 @@ func _near(pos: Vector3) -> bool:
 func _build_npc(npc: Dictionary) -> void:
 	var pos: Vector3 = _spots[npc["spot"]]
 	var body := Character.new()
-	body.setup(npc["model"], npc["skin"])
+	body.setup(npc["look"])
 	body.position = pos
 	add_child(body)
 
 	var tag := Label3D.new()
 	tag.text = npc["name"]
-	tag.position = pos + Vector3.UP * 2.1
+	tag.position = pos + Vector3.UP * 2.3
 	tag.font_size = 64
 	tag.billboard = BaseMaterial3D.BILLBOARD_ENABLED
 	add_child(tag)

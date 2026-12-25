@@ -21,7 +21,7 @@ const Story := preload("res://story.gd")
 const TILE := 2.0
 ## Tiles per batch side. Small batches keep each one under the renderer's light limit.
 const CHUNK := 4
-const CAMERA_OFFSET := Vector3(0.0, 9.0, 7.0)
+const CAMERA_OFFSET := Vector3(0.0, 6.8, 5.2)
 ## '#' wall, '.' floor, 'L' floor with lamp, 'P' player start, 'S' scrap, 'T' trader, 'M' guide, 'B' strange battery, 'H' hiding spot, 'W' workbench, 'Y' Layla, 'G' generator
 const MAP: Array[String] = [
 	"###############",
@@ -236,7 +236,7 @@ func _build_camera_and_hud() -> void:
 	_player.joystick = joystick
 
 	var title := Label.new()
-	title.text = "THE UNDERGROUND v0.10"
+	title.text = "THE UNDERGROUND v0.11"
 	title.position = Vector2(24, 16)
 	title.add_theme_font_size_override("font_size", 28)
 	layer.add_child(title)
