@@ -347,14 +347,19 @@ func _on_listen() -> void:
 			Story.text("record_count") % [records.size() - _records.size(), records.size()]])
 
 
+## Where the current goal is, or Vector3.INF when there is none.
+func goal() -> Vector3:
+	var step := _step()
+	if _item.visible:
+		return _item.position
+	if step.has("npc") and step.get("type") != "collect":
+		return _npc_position(step["npc"])
+	return Vector3.INF
+
+
 ## Says which way the current goal is, since the district is large.
 func _update_compass() -> void:
-	var step := _step()
-	var target := Vector3.INF
-	if _item.visible:
-		target = _item.position
-	elif step.has("npc") and step.get("type") != "collect":
-		target = _npc_position(step["npc"])
+	var target := goal()
 	if target == Vector3.INF:
 		_compass.text = ""
 		return

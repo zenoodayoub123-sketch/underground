@@ -14,6 +14,8 @@ var items := {}
 ## Id of the last completed story step.
 var quest_step := ""
 var quest_progress := 0
+## Where the player was last; INF before the first save of it.
+var position := Vector3.INF
 var _writable := true
 
 
@@ -30,6 +32,7 @@ func load_game() -> void:
 	inventory = file.get_value("player", "inventory", {})
 	items = file.get_value("player", "items", {})
 	player_id = file.get_value("player", "id", "")
+	position = file.get_value("player", "position", Vector3.INF)
 	if player_id.is_empty():
 		player_id = "%08x%08x" % [randi(), randi()]
 
@@ -51,6 +54,7 @@ func save() -> void:
 	file.set_value("player", "boots", has_boots)
 	file.set_value("player", "inventory", inventory)
 	file.set_value("player", "items", items)
+	file.set_value("player", "position", position)
 	file.set_value("quest", "step", quest_step)
 	file.set_value("quest", "progress", quest_progress)
 	var error := file.save(PATH)

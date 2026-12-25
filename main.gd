@@ -17,40 +17,106 @@ const Menu := preload("res://menu.gd")
 
 const SaveData := preload("res://save_data.gd")
 const Story := preload("res://story.gd")
+const Minimap := preload("res://minimap.gd")
 
 const TILE := 2.0
 ## Tiles per batch side. Small batches keep each one under the renderer's light limit.
 const CHUNK := 4
-const CAMERA_OFFSET := Vector3(0.0, 6.8, 5.2)
+const CAMERA_OFFSET := Vector3(0.0, 10.0, 7.0)
 ## '#' wall, '.' floor, 'L' floor with lamp, 'P' player start, 'S' scrap, 'T' trader, 'M' guide, 'B' strange battery, 'H' hiding spot, 'W' workbench, 'Y' Layla, 'G' generator, 'D' gate, '1'-'4' drone patrol ends, '5'-'9' recordings, 'o' barrel, 'c' crate, 'N' trapped Noah, 'n' Noah at the workshop
 const MAP: Array[String] = [
-	"###############################",
-	"#N......S..LS.....L.8##########",
-	"#...L.........#.S..S.##########",
-	"########..H......#...#...L...6#",
-	"########...##....#...#.S......#",
-	"#..L..c#.3.........4.#...##...#",
-	"#.G....#..S...#...H..#...#....#",
-	"#..#..S#cS.....L....S#......B.#",
-	"#......########.######........#",
-	"#5.....########D######o.....S.#",
-	"####.##########.########.######",
-	"####...LH.#.....#..H...L...####",
-	"####.1...................2.####",
-	"####...#......H..L..S.#.H..####",
-	"#####..#######...######..######",
-	"#o..L....o####...####c...L..S.#",
-	"#.S.......##...L...##.........#",
-	"#.........##.S.....##....T....#",
-	"#..Y.W..n........M......#..#..#",
-	"#c........##...P...##........o#",
-	"#.........##.......##.........#",
-	"#9........##o.....c##........7#",
-	"###############################",
+	"#######################################################",
+	"#...........................L.........................#",
+	"#.....................................S.............8.#",
+	"#.S...................................................#",
+	"#...#########...####...####...###########...#######...#",
+	"#...#.N....6#...####.5.####.S.###########.........c...#",
+	"#...#...H...#...####...####...###########.......B.....#",
+	"#...#.S.L...#...####...####...###########......L......#",
+	"#...#3.....4#...####...####...###########..H..........#",
+	"#...#.H.....#...####...####...###########.....S.......#",
+	"#...####D####...####...####...###########.............#",
+	"#.L...........L.............L.............L.........L.#",
+	"#.....................S...............................#",
+	"#.....................................................#",
+	"#...#####.......###########...####...####...#######...#",
+	"#...#####.......###########...####...####...#######...#",
+	"#...#####.......###########...####...####...#######...#",
+	"#...#####.....H.###########...####.S.####...#######...#",
+	"#.................S...........####...####...#######...#",
+	"#......G.L....................####...####...#######...#",
+	"#.S.............###########...####...####...#######.S.#",
+	"#.........S.....###########...####...####...#######...#",
+	"#...o...........###########...####...####...#######...#",
+	"#.L...........L.....H.......L...H.........L...........#",
+	"#................1.....................2........S.....#",
+	"#.........................H...........H...............#",
+	"#...o.......c.S.###########...###########...#######...#",
+	"#...............###########...o.........c...#######...#",
+	"#........W......###########.................#######...#",
+	"#...............###########........L........#######...#",
+	"#.......L.....M.###########.S...............c.........#",
+	"#......Y........###########........T.............7....#",
+	"#.........n.....###########...........................#",
+	"#...............###########...............S.#######...#",
+	"#.............P.###########.................#######...#",
+	"#.........S.....###########.................#######...#",
+	"#....9......o...###########...c.........o...#######...#",
+	"#.L...........L.............L.............L.........L.#",
+	"#...................S............S....................#",
+	"#.....................................................#",
+	"#######################################################",
 ]
+## Tile lines that run along the middle of each street.
+const STREET_COLUMNS := [2, 14, 28, 42, 52]
+const STREET_ROWS := [2, 12, 24, 38]
+const BUILDING_SHADER := """
+shader_type spatial;
+uniform vec3 player_pos;
+varying vec3 world;
+varying vec3 side;
+
+float hash(vec2 p) {
+	return fract(sin(dot(p, vec2(12.9898, 78.233))) * 43758.5453);
+}
+
+void vertex() {
+	world = (MODEL_MATRIX * vec4(VERTEX, 1.0)).xyz;
+	side = NORMAL;
+}
+
+void fragment() {
+	// Cut away whatever stands between the camera and the player.
+	if (world.y > 1.0 && world.z > player_pos.z + 0.8 && world.z < player_pos.z + 9.0
+			&& abs(world.x - player_pos.x) < 4.0) {
+		discard;
+	}
+	float tone = hash(floor((world.xz - side.xz * 0.1) / 8.0));
+	vec3 base = mix(vec3(0.32, 0.17, 0.11), vec3(0.24, 0.23, 0.24), tone);
+	vec3 glow = vec3(0.0);
+	if (abs(side.y) < 0.5) {
+		float along = abs(side.x) > 0.5 ? world.z : world.x;
+		vec2 cell = vec2(along, world.y) / vec2(1.0, 1.2);
+		vec2 f = fract(cell);
+		if (f.x > 0.25 && f.x < 0.75 && f.y > 0.35 && f.y < 0.8 && world.y > 1.0) {
+			float lit = step(0.72, hash(floor(cell) + side.xz * 7.0));
+			base = vec3(0.05, 0.06, 0.08);
+			glow = vec3(1.0, 0.62, 0.25) * lit * 0.9;
+		}
+	} else {
+		base *= 0.6;
+	}
+	ALBEDO = base;
+	EMISSION = glow + base * 0.12;
+	ROUGHNESS = 0.95;
+}
+"""
 
 var _player: Player
 var _camera: Camera3D
+var _building_material := ShaderMaterial.new()
+var _data: SaveData
+var _save_wait := 0.0
 var _trader_position := Vector3.ZERO
 var _scrap_positions: Array[Vector3] = []
 ## Position of every marked map letter, used by story.json.
@@ -70,6 +136,12 @@ func _ready() -> void:
 
 func _process(delta: float) -> void:
 	_flicker_lamps()
+	_save_wait += delta
+	if _save_wait >= 3.0:
+		_save_wait = 0.0
+		_data.position = _player.position
+		_data.save()
+	_building_material.set_shader_parameter("player_pos", _player.position)
 	var target := _player.position + CAMERA_OFFSET
 	_camera.position = _camera.position.lerp(target, 1.0 - exp(-8.0 * delta))
 
@@ -112,22 +184,39 @@ func _flicker_lamps() -> void:
 func _build_map() -> void:
 	var floor_mesh := _box_mesh(Vector3(TILE, 0.2, TILE), Color(0.75, 0.72, 0.7))
 	_paint(floor_mesh.material, "res://tex_floor.jpg", 0.25, Vector3.ZERO)
-	var wall_mesh := _box_mesh(Vector3(TILE, 2.0, TILE), Color(0.9, 0.86, 0.82))
-	# Offset so one framed panel lines up with each wall block.
-	_paint(wall_mesh.material, "res://tex_wall.jpg", 0.5, Vector3(0.5, 0.0, 0.5))
+	var road_mesh := _box_mesh(Vector3(TILE, 0.2, TILE), Color(0.17, 0.16, 0.17))
+	var dash_mesh := _box_mesh(Vector3(0.18, 0.02, 1.0), Color(0.9, 0.7, 0.2))
+	var cross_mesh := _box_mesh(Vector3(1.0, 0.02, 0.18), Color(0.9, 0.7, 0.2))
+	# A one-unit box, stretched to the height of each building.
+	var wall_mesh := BoxMesh.new()
+	wall_mesh.size = Vector3(TILE, 1.0, TILE)
+	var shader := Shader.new()
+	shader.code = BUILDING_SHADER
+	_building_material.shader = shader
+	wall_mesh.material = _building_material
 	var floors := {}
 	var walls := {}
+	var roads := {}
+	var dashes := {}
+	var crosses := {}
 	var wall_body := StaticBody3D.new()
 	add_child(wall_body)
 	var wall_shape := BoxShape3D.new()
-	wall_shape.size = wall_mesh.size
+	wall_shape.size = Vector3(TILE, 2.0, TILE)
 
 	for z in MAP.size():
 		for x in MAP[z].length():
 			var cell: String = MAP[z][x]
 			var pos := Vector3(x * TILE, 0.0, z * TILE)
 			var chunk := Vector2i(x / CHUNK, z / CHUNK)
-			_queue(floors, chunk, pos + Vector3.DOWN * 0.1)
+			# Pavement beside buildings, asphalt in the open.
+			var paved := _touches_building(x, z)
+			_queue(floors if paved else roads, chunk, pos + Vector3.DOWN * 0.1)
+			if cell != "#":
+				if x in STREET_COLUMNS and not z in STREET_ROWS:
+					_queue(dashes, chunk, pos + Vector3.UP * 0.02)
+				elif z in STREET_ROWS and not x in STREET_COLUMNS:
+					_queue(crosses, chunk, pos + Vector3.UP * 0.02)
 			if cell != "#" and cell != ".":
 				_spots[cell] = pos
 			match cell:
@@ -138,7 +227,9 @@ func _build_map() -> void:
 				"T":
 					_trader_position = pos
 				"#":
-					_queue(walls, chunk, pos + Vector3.UP)
+					var height := _building_height(x, z)
+					var block := Basis.from_scale(Vector3(1.0, height, 1.0))
+					_queue(walls, chunk, Transform3D(block, pos + Vector3.UP * height * 0.5))
 					_add_collision(wall_body, wall_shape, pos + Vector3.UP)
 				"L":
 					_add_lamp(pos + Vector3.UP * 2.2)
@@ -148,6 +239,9 @@ func _build_map() -> void:
 					add_child(_player)
 	_add_batches(floor_mesh, floors)
 	_add_batches(wall_mesh, walls)
+	_add_batches(road_mesh, roads)
+	_add_batches(dash_mesh, dashes)
+	_add_batches(cross_mesh, crosses)
 
 
 func _paint(material: StandardMaterial3D, path: String, scale_by: float,
@@ -169,7 +263,34 @@ func _box_mesh(size: Vector3, color: Color) -> BoxMesh:
 	return mesh
 
 
-func _queue(batches: Dictionary, chunk: Vector2i, pos: Vector3) -> void:
+func _walkable(pos: Vector3) -> bool:
+	if pos == Vector3.INF:
+		return false
+	var x := roundi(pos.x / TILE)
+	var z := roundi(pos.z / TILE)
+	return z >= 0 and z < MAP.size() and x >= 0 and x < MAP[z].length() and MAP[z][x] != "#"
+
+
+func _touches_building(x: int, z: int) -> bool:
+	for dz in [-1, 0, 1]:
+		for dx in [-1, 0, 1]:
+			var row: String = MAP[clampi(z + dz, 0, MAP.size() - 1)]
+			if row[clampi(x + dx, 0, row.length() - 1)] == "#":
+				return true
+	return false
+
+
+## Outer edge and the walls of the collapsed yard stay low.
+func _building_height(x: int, z: int) -> float:
+	if x < 1 or z < 1 or x >= MAP[z].length() - 1 or z >= MAP.size() - 1:
+		return 4.0
+	if x >= 4 and x <= 12 and z >= 4 and z <= 10:
+		return 2.0
+	return 2.5 + float((x / 5 * 7 + z / 4 * 3) % 4)
+
+
+## Takes a position, or a full transform for stretched meshes.
+func _queue(batches: Dictionary, chunk: Vector2i, pos: Variant) -> void:
 	if not batches.has(chunk):
 		batches[chunk] = []
 	batches[chunk].append(pos)
@@ -183,7 +304,9 @@ func _add_batches(mesh: Mesh, batches: Dictionary) -> void:
 		multimesh.mesh = mesh
 		multimesh.instance_count = positions.size()
 		for i in positions.size():
-			multimesh.set_instance_transform(i, Transform3D(Basis.IDENTITY, positions[i]))
+			var item: Variant = positions[i]
+			multimesh.set_instance_transform(i,
+					item if item is Transform3D else Transform3D(Basis.IDENTITY, item))
 		var instance := MultiMeshInstance3D.new()
 		instance.multimesh = multimesh
 		add_child(instance)
@@ -239,7 +362,7 @@ func _build_camera_and_hud() -> void:
 	_player.joystick = joystick
 
 	var title := Label.new()
-	title.text = "THE UNDERGROUND v0.20"
+	title.text = "THE UNDERGROUND v0.31"
 	title.position = Vector2(24, 16)
 	title.add_theme_font_size_override("font_size", 28)
 	layer.add_child(title)
@@ -265,6 +388,14 @@ func _build_camera_and_hud() -> void:
 	add_child(workshop)
 	workshop.deep = deep
 	workshop.setup(_player, scrap, drone, layer, data, _spots["W"])
+	var minimap := Minimap.new()
+	minimap.setup(MAP, TILE, _player, quest)
+	layer.add_child(minimap)
+	_data = data
+	# After the drones, which remember the start as the place to send you back.
+	if _walkable(data.position):
+		_player.position = data.position
+		_camera.position = data.position + CAMERA_OFFSET
 	add_child(Menu.new())
 	# Above the menu, so portrait always shows the notice.
 	var top := CanvasLayer.new()
