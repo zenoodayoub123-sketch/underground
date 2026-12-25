@@ -8,6 +8,8 @@ const Scrap := preload("res://scrap.gd")
 const SaveData := preload("res://save_data.gd")
 const ActionButton := preload("res://action_button.gd")
 const Story := preload("res://story.gd")
+const Character := preload("res://character.gd")
+const Sfx := preload("res://sfx.gd")
 
 const PRICES := {"Metal": 3, "Wire": 5, "Battery": 8}
 const BOOTS_PRICE := 40
@@ -67,6 +69,7 @@ func _on_sell() -> void:
 	if earned > 0:
 		add_coins(earned)
 		sold.emit()
+		Sfx.play(self, "sell")
 
 
 func _on_buy_boots() -> void:
@@ -74,6 +77,7 @@ func _on_buy_boots() -> void:
 		return
 	_data.coins -= BOOTS_PRICE
 	_data.has_boots = true
+	Sfx.play(self, "sell")
 	_apply()
 	_data.save()
 
@@ -85,15 +89,9 @@ func _apply() -> void:
 
 
 func _build_trader() -> void:
-	var material := StandardMaterial3D.new()
-	material.albedo_color = Color(0.6, 0.3, 0.7)
-	var mesh := CapsuleMesh.new()
-	mesh.radius = 0.45
-	mesh.height = 1.6
-	mesh.material = material
-	var body := MeshInstance3D.new()
-	body.mesh = mesh
-	body.position.y = 0.8
+	var npc: Dictionary = Story.data()["npcs"]["trader"]
+	var body := Character.new()
+	body.setup(npc["model"], npc["skin"])
 	add_child(body)
 	var tag := Label3D.new()
 	tag.text = Story.data()["npcs"]["trader"]["name"]

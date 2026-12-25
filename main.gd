@@ -13,6 +13,7 @@ const Quest := preload("res://quest.gd")
 const Decor := preload("res://decor.gd")
 const Drone := preload("res://drone.gd")
 const Workshop := preload("res://workshop.gd")
+const Menu := preload("res://menu.gd")
 
 const SaveData := preload("res://save_data.gd")
 const Story := preload("res://story.gd")
@@ -235,7 +236,7 @@ func _build_camera_and_hud() -> void:
 	_player.joystick = joystick
 
 	var title := Label.new()
-	title.text = "THE UNDERGROUND v0.9"
+	title.text = "THE UNDERGROUND v0.10"
 	title.position = Vector2(24, 16)
 	title.add_theme_font_size_override("font_size", 28)
 	layer.add_child(title)
@@ -255,7 +256,12 @@ func _build_camera_and_hud() -> void:
 	var workshop := Workshop.new()
 	add_child(workshop)
 	workshop.setup(_player, scrap, drone, layer, data, _spots["W"])
-	_add_rotate_notice(layer)
+	add_child(Menu.new())
+	# Above the menu, so portrait always shows the notice.
+	var top := CanvasLayer.new()
+	top.layer = 2
+	add_child(top)
+	_add_rotate_notice(top)
 
 
 ## iOS Safari cannot lock orientation, so cover the game while in portrait.

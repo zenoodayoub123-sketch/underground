@@ -21,24 +21,37 @@
   "jam": "شوّش",
   "jammed": "الطائرة مشوّشة",
   "workshop": "الورشة",
-  "need_bench": "اذهب إلى الورشة لتصنع"
+  "need_bench": "اذهب إلى الورشة لتصنع",
+  "title": "العالم السفلي",
+  "play": "ابدأ / تابع",
+  "menu": "القائمة",
+  "reset": "ابدأ من جديد",
+  "reset_confirm": "اضغط ثانية للمسح",
+  "sound_on": "الصوت: يعمل",
+  "sound_off": "الصوت: مطفأ"
  },
  "npcs": {
   "sami": {
    "name": "سامي",
    "spot": "M",
    "color": "#40a659",
-   "idle": "ابقَ حذراً هنا في الأسفل."
+   "idle": "ابقَ حذراً هنا في الأسفل.",
+   "model": "large",
+   "skin": "criminal"
   },
   "trader": {
    "name": "أبو الليل",
-   "spot": "T"
+   "spot": "T",
+   "model": "small",
+   "skin": "skater_m"
   },
   "layla": {
    "name": "ليلى",
    "spot": "Y",
    "color": "#d0607a",
-   "idle": "اجمع المواد، ثم افتح الحقيبة قرب الورشة."
+   "idle": "اجمع المواد، ثم افتح الحقيبة قرب الورشة.",
+   "model": "feminine",
+   "skin": "skater_f"
   }
  },
  "chapters": [

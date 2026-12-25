@@ -3,6 +3,7 @@ extends SceneTree
 
 const Story := preload("res://story.gd")
 const Main := preload("res://main.gd")
+const Character := preload("res://character.gd")
 
 
 func _init() -> void:
@@ -10,6 +11,15 @@ func _init() -> void:
 	var map := "".join(Main.MAP)
 	var npcs: Dictionary = Story.data().get("npcs", {})
 	var seen := {}
+	var looks: Array = [["medium", "adventurer"]]
+	for npc: Dictionary in npcs.values():
+		looks.append([npc.get("model", ""), npc.get("skin", "")])
+	for look: Array in looks:
+		var character := Character.new()
+		character.setup(look[0], look[1])
+		if not character.is_animated():
+			errors.append("character %s has no animations" % look[0])
+		character.free()
 	for id: String in npcs:
 		if not map.contains(npcs[id]["spot"]):
 			errors.append("npc %s: spot not on map" % id)

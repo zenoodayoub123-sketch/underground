@@ -5,6 +5,7 @@ const Player := preload("res://player.gd")
 const Scrap := preload("res://scrap.gd")
 const SaveData := preload("res://save_data.gd")
 const Story := preload("res://story.gd")
+const Sfx := preload("res://sfx.gd")
 
 const ENDS: Array[Vector3] = [Vector3(2, 0, 10), Vector3(26, 0, 10)]
 const SPEED := 3.0
@@ -36,6 +37,7 @@ var _suspicion := 0.0
 var _wait := 0.0
 var _alarm := 0.0
 var _jammed := 0.0
+var _hum := AudioStreamPlayer.new()
 
 
 func setup(player: Player, scrap: Scrap, layer: CanvasLayer, data: SaveData,
@@ -45,6 +47,10 @@ func setup(player: Player, scrap: Scrap, layer: CanvasLayer, data: SaveData,
 	_data = data
 	_hides = hides
 	_start = player.position
+	var sound: AudioStreamOggVorbis = load("res://snd_drone.ogg").duplicate()
+	sound.loop = true
+	_hum.stream = sound
+	add_child(_hum)
 
 	var metal := StandardMaterial3D.new()
 	metal.albedo_color = Color(0.25, 0.27, 0.32)
@@ -115,8 +121,14 @@ func _physics_process(delta: float) -> void:
 		return
 	if _jammed > 0.0:
 		_jammed -= delta
+		_hum.stop()
 		_status.text = Story.text("jammed")
 		return
+	# Louder as the drone gets closer.
+	var distance := _flat(_body.position - _player.position).length()
+	_hum.volume_db = lerpf(-8.0, -40.0, clampf(distance / 14.0, 0.0, 1.0))
+	if not _hum.playing:
+		_hum.play()
 	_patrol(delta)
 	var seen := _alarm <= 0.0 and not _hidden() and _sees_player()
 	var change := delta / SPOT_SECONDS if seen else -delta
@@ -182,6 +194,7 @@ func _draw_cone() -> void:
 func _raise_alarm() -> void:
 	_suspicion = 0.0
 	_alarm = 3.0
+	Sfx.play(self, "alarm", 4.0)
 	_scrap.confiscate()
 	_data.save()
 	_player.position = _start

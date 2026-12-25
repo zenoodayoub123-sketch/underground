@@ -7,6 +7,7 @@ const SaveData := preload("res://save_data.gd")
 const Drone := preload("res://drone.gd")
 const ActionButton := preload("res://action_button.gd")
 const Story := preload("res://story.gd")
+const Sfx := preload("res://sfx.gd")
 
 const REACH := 2.4
 const JAM_REACH := 8.0
@@ -86,6 +87,8 @@ func _process(_delta: float) -> void:
 ## The game waits while the bag is open.
 func _toggle() -> void:
 	_panel.visible = not _panel.visible
+	_player.stop()
+	Sfx.play(self, "click")
 	_player.set_physics_process(not _panel.visible)
 	_drone.set_physics_process(not _panel.visible)
 	_bag.text = Story.text("close" if _panel.visible else "bag")
@@ -109,6 +112,7 @@ func _craft(id: String) -> void:
 		return
 	_scrap.spend(Story.data()["recipes"][id]["needs"])
 	_data.items[id] = _data.items.get(id, 0) + 1
+	Sfx.play(self, "craft")
 	_data.save()
 	_refresh()
 
@@ -116,6 +120,7 @@ func _craft(id: String) -> void:
 func _use_jammer() -> void:
 	_data.items["jammer"] -= 1
 	_drone.jam()
+	Sfx.play(self, "jam")
 	_data.save()
 
 

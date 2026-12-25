@@ -3,11 +3,16 @@ extends CharacterBody3D
 
 const Joystick := preload("res://joystick.gd")
 
+const Character := preload("res://character.gd")
+const Sfx := preload("res://sfx.gd")
+
 const TURN_RATE := 12.0
+const STEP_SECONDS := 0.34
 
 var joystick: Joystick
 var speed := 5.0
-var _model := Node3D.new()
+var _model := Character.new()
+var _step := 0.0
 
 
 func _ready() -> void:
@@ -27,13 +32,7 @@ func _ready() -> void:
 	glow.light_energy = 0.7
 	glow.omni_range = 4.0
 	add_child(glow)
-	var body := CapsuleMesh.new()
-	body.radius = 0.4
-	body.height = 1.4
-	_add_part(body, Color(0.2, 0.55, 0.6), Vector3(0, 0.7, 0))
-	var visor := BoxMesh.new()
-	visor.size = Vector3(0.45, 0.15, 0.2)
-	_add_part(visor, Color(1.0, 0.75, 0.2), Vector3(0, 1.05, 0.34))
+	_model.setup("medium", "adventurer")
 
 
 func _physics_process(delta: float) -> void:
@@ -48,12 +47,13 @@ func _physics_process(delta: float) -> void:
 		var target := atan2(input.x, input.y)
 		_model.rotation.y = lerp_angle(_model.rotation.y, target, TURN_RATE * delta)
 
+		_step -= delta
+		if _step <= 0.0:
+			_step = STEP_SECONDS
+			Sfx.play(self, "step", -10.0)
+	_model.play("run" if get_real_velocity().length() > 0.5 else "idle")
 
-func _add_part(mesh: PrimitiveMesh, color: Color, pos: Vector3) -> void:
-	var material := StandardMaterial3D.new()
-	material.albedo_color = color
-	mesh.material = material
-	var instance := MeshInstance3D.new()
-	instance.mesh = mesh
-	instance.position = pos
-	_model.add_child(instance)
+
+func stop() -> void:
+	velocity = Vector3.ZERO
+	_model.play("idle")

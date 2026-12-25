@@ -5,6 +5,7 @@ signal changed
 
 const ActionButton := preload("res://action_button.gd")
 const Story := preload("res://story.gd")
+const Sfx := preload("res://sfx.gd")
 
 const KINDS: Array[String] = ["Metal", "Wire", "Battery"]
 const COLORS: Array[Color] = [Color(0.7, 0.75, 0.8), Color(0.9, 0.45, 0.2), Color(0.35, 0.9, 0.4)]
@@ -93,6 +94,7 @@ func sell_all(prices: Dictionary) -> int:
 func _collect(item: MeshInstance3D) -> void:
 	_nearest = null
 	item.visible = false
+	Sfx.play(self, "collect")
 	inventory[item.get_meta("kind")] += 1
 	_refresh()
 	changed.emit()

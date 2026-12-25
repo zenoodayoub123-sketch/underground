@@ -9,6 +9,8 @@ const SaveData := preload("res://save_data.gd")
 const ActionButton := preload("res://action_button.gd")
 const Dialog := preload("res://dialog.gd")
 const Story := preload("res://story.gd")
+const Character := preload("res://character.gd")
+const Sfx := preload("res://sfx.gd")
 
 const REACH := 2.2
 
@@ -92,6 +94,7 @@ func _step() -> Dictionary:
 
 
 func _complete(step: Dictionary) -> void:
+	Sfx.play(self, "done", -4.0)
 	_data.quest_step = step["id"]
 	_data.quest_progress = 0
 	if step.has("uses"):
@@ -175,15 +178,9 @@ func _near(pos: Vector3) -> bool:
 
 func _build_npc(npc: Dictionary) -> void:
 	var pos: Vector3 = _spots[npc["spot"]]
-	var material := StandardMaterial3D.new()
-	material.albedo_color = Color(str(npc["color"]))
-	var mesh := CapsuleMesh.new()
-	mesh.radius = 0.45
-	mesh.height = 1.6
-	mesh.material = material
-	var body := MeshInstance3D.new()
-	body.mesh = mesh
-	body.position = pos + Vector3.UP * 0.8
+	var body := Character.new()
+	body.setup(npc["model"], npc["skin"])
+	body.position = pos
 	add_child(body)
 
 	var tag := Label3D.new()
