@@ -24,6 +24,11 @@ var _talk := {}
 ## Body and name tag of each character built here.
 var _bodies := {}
 var _rubble := Node3D.new()
+var _gate := StaticBody3D.new()
+var _compass := Label.new()
+## Hidden recordings: [mesh, index].
+var _records: Array = []
+var _listen := ActionButton.new()
 var _inspect := ActionButton.new()
 var _objective := Label.new()
 var _dialog := Dialog.new()
@@ -45,6 +50,12 @@ func setup(player: Player, scrap: Scrap, shop: Shop, layer: CanvasLayer,
 	_objective.add_theme_color_override("font_color", Color(0.5, 0.9, 1.0))
 	layer.add_child(_objective)
 	layer.add_child(_dialog)
+	_compass.position = Vector2(24, 100)
+	_compass.add_theme_font_size_override("font_size", 24)
+	layer.add_child(_compass)
+	_listen.setup(Story.text("listen"))
+	_listen.tapped.connect(_on_listen)
+	layer.add_child(_listen)
 
 	var npcs: Dictionary = Story.data()["npcs"]
 	for id: String in npcs:
@@ -62,6 +73,8 @@ func setup(player: Player, scrap: Scrap, shop: Shop, layer: CanvasLayer,
 	layer.add_child(_inspect)
 	_build_item()
 	_build_rubble()
+	_build_gate()
+	_build_records()
 
 	_marker.font_size = 140
 	_marker.modulate = Color(1.0, 0.85, 0.2)
@@ -74,6 +87,9 @@ func setup(player: Player, scrap: Scrap, shop: Shop, layer: CanvasLayer,
 
 
 func _process(delta: float) -> void:
+	_update_compass()
+	var record := _near_record()
+	_listen.visible = record >= 0
 	var step := _step()
 	if step.get("type") == "evade" and _drone.dodged():
 		_complete(step)
@@ -236,6 +252,9 @@ func _place_npcs(current: int) -> void:
 		body.position = pos
 		tag.position = pos + Vector3.UP * (body.height + 0.25)
 	_rubble.visible = current <= _index("rescue_noah")
+	var open := current > _index("fix_generator")
+	_gate.visible = not open
+	_gate.process_mode = Node.PROCESS_MODE_DISABLED if open else Node.PROCESS_MODE_INHERIT
 
 
 func _index(id: String) -> int:
@@ -258,3 +277,83 @@ func _build_item() -> void:
 	mesh.material = material
 	_item.mesh = mesh
 	add_child(_item)
+
+
+func _build_gate() -> void:
+	var material := StandardMaterial3D.new()
+	material.albedo_color = Color(0.8, 0.55, 0.1)
+	var mesh := BoxMesh.new()
+	mesh.size = Vector3(2.0, 2.0, 0.4)
+	mesh.material = material
+	var door := MeshInstance3D.new()
+	door.mesh = mesh
+	_gate.add_child(door)
+	var shape := BoxShape3D.new()
+	shape.size = mesh.size
+	var collision := CollisionShape3D.new()
+	collision.shape = shape
+	_gate.add_child(collision)
+	_gate.position = _spots["D"] + Vector3.UP
+	add_child(_gate)
+
+
+func _build_records() -> void:
+	var records: Array = Story.data()["records"]
+	var material := StandardMaterial3D.new()
+	material.albedo_color = Color(0.8, 0.4, 1.0)
+	material.emission_enabled = true
+	material.emission = Color(0.8, 0.4, 1.0)
+	for i in records.size():
+		if _data.items.get("record%d" % i, 0) > 0:
+			continue
+		var mesh := PrismMesh.new()
+		mesh.size = Vector3(0.45, 0.45, 0.2)
+		mesh.material = material
+		var item := MeshInstance3D.new()
+		item.mesh = mesh
+		item.position = _spots[records[i]["spot"]] + Vector3.UP * 0.6
+		add_child(item)
+		_records.append([item, i])
+
+
+## Position in _records of the recording within reach, or -1.
+func _near_record() -> int:
+	for i in _records.size():
+		if _near(_records[i][0].position):
+			return i
+	return -1
+
+
+func _on_listen() -> void:
+	var found := _near_record()
+	if found < 0:
+		return
+	var entry: Array = _records.pop_at(found)
+	entry[0].queue_free()
+	var records: Array = Story.data()["records"]
+	_data.items["record%d" % entry[1]] = 1
+	_shop.add_coins(15)
+	_data.save()
+	Sfx.play(self, "done", -4.0)
+	_dialog.say([records[entry[1]]["text"],
+			Story.text("record_count") % [records.size() - _records.size(), records.size()]])
+
+
+## Says which way the current goal is, since the district is large.
+func _update_compass() -> void:
+	var step := _step()
+	var target := Vector3.INF
+	if _item.visible:
+		target = _item.position
+	elif step.has("npc") and step.get("type") != "collect":
+		target = _npc_position(step["npc"])
+	if target == Vector3.INF:
+		_compass.text = ""
+		return
+	var away := target - _player.position
+	var parts: PackedStringArray = []
+	if absf(away.z) > 3.0:
+		parts.append("شمال" if away.z < 0.0 else "جنوب")
+	if absf(away.x) > 3.0:
+		parts.append("شرق" if away.x > 0.0 else "غرب")
+	_compass.text = "" if parts.is_empty() else "الاتجاه: %s" % " ".join(parts)

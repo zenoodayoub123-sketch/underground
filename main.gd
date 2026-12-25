@@ -22,20 +22,31 @@ const TILE := 2.0
 ## Tiles per batch side. Small batches keep each one under the renderer's light limit.
 const CHUNK := 4
 const CAMERA_OFFSET := Vector3(0.0, 6.8, 5.2)
-## '#' wall, '.' floor, 'L' floor with lamp, 'P' player start, 'S' scrap, 'T' trader, 'M' guide, 'B' strange battery, 'H' hiding spot, 'W' workbench, 'Y' Layla, 'G' generator, 'N' trapped Noah, 'n' Noah at the workshop
+## '#' wall, '.' floor, 'L' floor with lamp, 'P' player start, 'S' scrap, 'T' trader, 'M' guide, 'B' strange battery, 'H' hiding spot, 'W' workbench, 'Y' Layla, 'G' generator, 'D' gate, '1'-'4' drone patrol ends, '5'-'9' recordings, 'o' barrel, 'c' crate, 'N' trapped Noah, 'n' Noah at the workshop
 const MAP: Array[String] = [
-	"###############",
-	"#L.S..#.....LN#",
-	"#.G...#...B.S.#",
-	"#..##....###..#",
-	"#.H##.H..###H.#",
-	"#.S....L...S..#",
-	"####.#####S####",
-	"#....#.T.#...S#",
-	"#LWY..n...#.L.#",
-	"#S...#.PM#....#",
-	"#..S.#...#.S..#",
-	"###############",
+	"###############################",
+	"#N......S..LS.....L.8##########",
+	"#...L.........#.S..S.##########",
+	"########..H......#...#...L...6#",
+	"########...##....#...#.S......#",
+	"#..L..c#.3.........4.#...##...#",
+	"#.G....#..S...#...H..#...#....#",
+	"#..#..S#cS.....L....S#......B.#",
+	"#......########.######........#",
+	"#5.....########D######o.....S.#",
+	"####.##########.########.######",
+	"####...LH.#.....#..H...L...####",
+	"####.1...................2.####",
+	"####...#......H..L..S.#.H..####",
+	"#####..#######...######..######",
+	"#o..L....o####...####c...L..S.#",
+	"#.S.......##...L...##.........#",
+	"#.........##.S.....##....T....#",
+	"#..Y.W..n........M......#..#..#",
+	"#c........##...P...##........o#",
+	"#.........##.......##.........#",
+	"#9........##o.....c##........7#",
+	"###############################",
 ]
 
 var _player: Player
@@ -236,7 +247,7 @@ func _build_camera_and_hud() -> void:
 	_player.joystick = joystick
 
 	var title := Label.new()
-	title.text = "THE UNDERGROUND v0.16"
+	title.text = "THE UNDERGROUND v0.17"
 	title.position = Vector2(24, 16)
 	title.add_theme_font_size_override("font_size", 28)
 	layer.add_child(title)
@@ -249,12 +260,18 @@ func _build_camera_and_hud() -> void:
 	shop.setup(_player, scrap, layer, data)
 	var drone := Drone.new()
 	add_child(drone)
-	drone.setup(_player, scrap, layer, data, _hide_positions)
+	drone.setup(_player, scrap, layer, data, _hide_positions, [_spots["1"], _spots["2"]])
+	# The deep tunnels behind the gate have their own patrol.
+	var deep := Drone.new()
+	add_child(deep)
+	deep.setup(_player, scrap, layer, data, _hide_positions, [_spots["3"], _spots["4"]], false)
+	deep.active = true
 	var quest := Quest.new()
 	add_child(quest)
 	quest.setup(_player, scrap, shop, layer, data, _spots, drone)
 	var workshop := Workshop.new()
 	add_child(workshop)
+	workshop.deep = deep
 	workshop.setup(_player, scrap, drone, layer, data, _spots["W"])
 	add_child(Menu.new())
 	# Above the menu, so portrait always shows the notice.

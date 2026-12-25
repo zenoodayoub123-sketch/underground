@@ -2,11 +2,7 @@ extends Node3D
 ## Warm industrial dressing for the start area: pipes, barrels and crates.
 
 const TILE := 2.0
-const FIRST_ROW := 6
-## [column, row, offset x, offset z]
-const BARRELS := [[8, 7, 0.4, -0.55], [1, 10, -0.5, 0.45], [13, 10, 0.5, 0.45], [1, 8, -0.55, 0.0]]
-const CRATES := [[6, 7, -0.4, -0.5], [6, 10, 0.0, 0.5], [13, 8, 0.5, 0.0]]
-
+const FIRST_ROW := 14
 var _rust := _material(Color(0.55, 0.27, 0.12), 0.6, 0.6)
 var _copper := _material(Color(0.72, 0.45, 0.22), 0.8, 0.4)
 var _wood := _material(Color(0.45, 0.3, 0.16), 0.0, 0.9)
@@ -26,14 +22,13 @@ func build(map: Array[String]) -> void:
 				_cylinder(0.08, 1.55, _rust, face + Vector3(0.5, 0.78, 0.0))
 				_cylinder(0.14, 0.12, _band, face + Vector3(0.5, 1.55, 0.0))
 
-	for spot in BARRELS:
-		_barrel(_place(spot))
-	for spot in CRATES:
-		_crate(_place(spot))
-
-
-func _place(spot: Array) -> Vector3:
-	return Vector3(spot[0] * TILE + spot[2], 0.0, spot[1] * TILE + spot[3])
+	for z in map.size():
+		for x in map[z].length():
+			var pos := Vector3(x * TILE, 0.0, z * TILE)
+			if map[z][x] == "o":
+				_barrel(pos)
+			elif map[z][x] == "c":
+				_crate(pos)
 
 
 func _barrel(pos: Vector3) -> void:

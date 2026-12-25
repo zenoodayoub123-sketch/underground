@@ -7,7 +7,6 @@ const SaveData := preload("res://save_data.gd")
 const Story := preload("res://story.gd")
 const Sfx := preload("res://sfx.gd")
 
-const ENDS: Array[Vector3] = [Vector3(2, 0, 10), Vector3(26, 0, 10)]
 const SPEED := 3.0
 const VIEW := 5.0
 const HALF_ANGLE := 0.6
@@ -21,6 +20,7 @@ var active := false:
 		active = value
 		_body.visible = value
 
+var _ends: Array = []
 var _player: Player
 var _scrap: Scrap
 var _data: SaveData
@@ -41,7 +41,8 @@ var _hum := AudioStreamPlayer.new()
 
 
 func setup(player: Player, scrap: Scrap, layer: CanvasLayer, data: SaveData,
-		hides: Array[Vector3]) -> void:
+		hides: Array[Vector3], ends: Array, show_hides := true) -> void:
+	_ends = ends
 	_player = player
 	_scrap = scrap
 	_data = data
@@ -69,7 +70,7 @@ func setup(player: Player, scrap: Scrap, layer: CanvasLayer, data: SaveData,
 	eye.height = 0.28
 	eye.material = red
 	_part(eye, Vector3(0, 0, -0.42))
-	_body.position = ENDS[0] + Vector3.UP * 1.8
+	_body.position = _ends[0] + Vector3.UP * 1.8
 	add_child(_body)
 
 	_cone_material.shading_mode = BaseMaterial3D.SHADING_MODE_UNSHADED
@@ -79,8 +80,9 @@ func setup(player: Player, scrap: Scrap, layer: CanvasLayer, data: SaveData,
 	cone.mesh = _cone
 	add_child(cone)
 
-	for pos in _hides:
-		_add_hide(pos)
+	if show_hides:
+		for pos in _hides:
+			_add_hide(pos)
 
 	_flash.set_anchors_preset(Control.PRESET_FULL_RECT)
 	_flash.mouse_filter = Control.MOUSE_FILTER_IGNORE
@@ -149,7 +151,7 @@ func _patrol(delta: float) -> void:
 	if _wait > 0.0:
 		_wait -= delta
 		return
-	var goal := ENDS[_target] + Vector3.UP * 1.8
+	var goal: Vector3 = _ends[_target] + Vector3.UP * 1.8
 	_heading = _flat(goal - _body.position).normalized()
 	_body.position = _body.position.move_toward(goal, SPEED * delta)
 	_body.look_at(_body.position + _heading)

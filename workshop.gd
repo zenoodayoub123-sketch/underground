@@ -16,6 +16,8 @@ var _player: Player
 var _scrap: Scrap
 var _data: SaveData
 var _drone: Drone
+## The second patrol, set before setup.
+var deep: Drone
 var _bag := ActionButton.new()
 var _jam := ActionButton.new()
 var _panel := PanelContainer.new()
@@ -82,7 +84,8 @@ func setup(player: Player, scrap: Scrap, drone: Drone, layer: CanvasLayer,
 
 func _process(_delta: float) -> void:
 	_jam.visible = not _panel.visible and _data.items.get("jammer", 0) > 0 \
-			and _drone.can_jam(_player.position, JAM_REACH)
+			and (_drone.can_jam(_player.position, JAM_REACH)
+			or deep.can_jam(_player.position, JAM_REACH))
 
 
 ## The game waits while the bag is open.
@@ -92,6 +95,7 @@ func _toggle() -> void:
 	Sfx.play(self, "click")
 	_player.set_physics_process(not _panel.visible)
 	_drone.set_physics_process(not _panel.visible)
+	deep.set_physics_process(not _panel.visible)
 	_bag.text = Story.text("close" if _panel.visible else "bag")
 	_refresh()
 
@@ -120,7 +124,9 @@ func _craft(id: String) -> void:
 
 func _use_jammer() -> void:
 	_data.items["jammer"] -= 1
-	_drone.jam()
+	for drone: Drone in [_drone, deep]:
+		if drone.can_jam(_player.position, JAM_REACH):
+			drone.jam()
 	Sfx.play(self, "jam")
 	_data.save()
 
