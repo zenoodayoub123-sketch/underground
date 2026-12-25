@@ -13,6 +13,10 @@ func setup(label: String, slot: int = 0) -> void:
 	offset_right = -60
 	offset_top = -180 - slot * 140
 	offset_bottom = -60 - slot * 140
+	var style := StyleBoxFlat.new()
+	style.bg_color = Color(0.85, 0.45, 0.15, 0.9)
+	style.set_corner_radius_all(28)
+	add_theme_stylebox_override("normal", style)
 	visible = false
 
 

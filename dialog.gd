@@ -1,11 +1,14 @@
 extends PanelContainer
-## Shows lines one at a time. Tap the box to skip to the next one.
+## Types lines out one at a time. Tap once to finish a line, again for the next.
 
-const SECONDS := 6.0
+const LETTERS_PER_SECOND := 28.0
+const PAUSE := 4.0
 
 var _lines: Array = []
+var _name := Label.new()
 var _label := Label.new()
 var _timer := Timer.new()
+var _typing: Tween
 
 
 func _ready() -> void:
@@ -13,38 +16,70 @@ func _ready() -> void:
 	anchor_left = 0.18
 	anchor_right = 0.82
 	offset_top = 130
+	offset_bottom = 130
 	var style := StyleBoxFlat.new()
-	style.bg_color = Color(0.03, 0.03, 0.05, 0.85)
-	style.set_corner_radius_all(16)
-	style.set_content_margin_all(18)
+	style.bg_color = Color(0.05, 0.04, 0.06, 0.92)
+	style.border_color = Color(1.0, 0.65, 0.3, 0.8)
+	style.set_border_width_all(2)
+	style.set_corner_radius_all(20)
+	style.content_margin_left = 32
+	style.content_margin_right = 32
+	style.content_margin_top = 16
+	style.content_margin_bottom = 22
 	add_theme_stylebox_override("panel", style)
+
+	var box := VBoxContainer.new()
+	box.add_theme_constant_override("separation", 6)
+	add_child(box)
+	_name.horizontal_alignment = HORIZONTAL_ALIGNMENT_CENTER
+	_name.add_theme_font_size_override("font_size", 26)
+	_name.add_theme_color_override("font_color", Color(1.0, 0.72, 0.35))
+	box.add_child(_name)
 	_label.autowrap_mode = TextServer.AUTOWRAP_WORD_SMART
+	# Keeps Arabic letters joined while the text is revealed.
+	_label.visible_characters_behavior = TextServer.VC_CHARS_AFTER_SHAPING
 	_label.horizontal_alignment = HORIZONTAL_ALIGNMENT_CENTER
-	_label.add_theme_font_size_override("font_size", 32)
-	add_child(_label)
+	_label.add_theme_font_size_override("font_size", 34)
+	box.add_child(_label)
+
 	_timer.one_shot = true
 	_timer.timeout.connect(_next)
 	add_child(_timer)
 	visible = false
 
 
-func say(lines: Array) -> void:
+func say(lines: Array, speaker: String = "") -> void:
 	_lines = lines.duplicate()
+	_name.text = speaker
+	_name.visible = not speaker.is_empty()
 	_next()
 
 
 func _next() -> void:
+	_timer.stop()
+	if _typing:
+		_typing.kill()
 	if _lines.is_empty():
-		_timer.stop()
 		visible = false
 		return
 	_label.text = _lines.pop_front()
+	_label.visible_ratio = 0.0
 	visible = true
-	reset_size()
-	_timer.start(SECONDS)
+	# Shrink to fit; the panel grows back to what the new line needs.
+	offset_bottom = offset_top
+	var seconds := _label.text.length() / LETTERS_PER_SECOND
+	_typing = create_tween()
+	_typing.tween_property(_label, "visible_ratio", 1.0, seconds)
+	_typing.tween_callback(_timer.start.bind(PAUSE))
 
 
 func _input(event: InputEvent) -> void:
-	if visible and event is InputEventScreenTouch and event.pressed \
-			and get_global_rect().has_point(event.position):
+	if not (visible and event is InputEventScreenTouch and event.pressed
+			and get_global_rect().has_point(event.position)):
+		return
+	if _label.visible_ratio < 1.0:
+		_typing.kill()
+		_label.visible_ratio = 1.0
+		_timer.start(PAUSE)
+	else:
 		_next()
