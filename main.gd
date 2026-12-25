@@ -11,6 +11,7 @@ const Shop := preload("res://shop.gd")
 const Quest := preload("res://quest.gd")
 
 const Decor := preload("res://decor.gd")
+const Drone := preload("res://drone.gd")
 
 const SaveData := preload("res://save_data.gd")
 const Story := preload("res://story.gd")
@@ -19,13 +20,13 @@ const TILE := 2.0
 ## Tiles per batch side. Small batches keep each one under the renderer's light limit.
 const CHUNK := 4
 const CAMERA_OFFSET := Vector3(0.0, 9.0, 7.0)
-## '#' wall, '.' floor, 'L' floor with lamp, 'P' player start, 'S' scrap, 'T' trader, 'M' guide, 'B' strange battery
+## '#' wall, '.' floor, 'L' floor with lamp, 'P' player start, 'S' scrap, 'T' trader, 'M' guide, 'B' strange battery, 'H' hiding spot
 const MAP: Array[String] = [
 	"###############",
 	"#L.S..#.....L.#",
 	"#.....#...B.S.#",
 	"#..##....###..#",
-	"#..##....###..#",
+	"#.H##.H..###H.#",
 	"#.S....L...S..#",
 	"####.#####S####",
 	"#....#.T.#...S#",
@@ -41,6 +42,7 @@ var _trader_position := Vector3.ZERO
 var _scrap_positions: Array[Vector3] = []
 ## Position of every marked map letter, used by story.json.
 var _spots := {}
+var _hide_positions: Array[Vector3] = []
 var _lamps: Array[OmniLight3D] = []
 
 
@@ -115,6 +117,8 @@ func _build_map() -> void:
 			if cell != "#" and cell != ".":
 				_spots[cell] = pos
 			match cell:
+				"H":
+					_hide_positions.append(pos)
 				"S":
 					_scrap_positions.append(pos)
 				"T":
@@ -230,7 +234,7 @@ func _build_camera_and_hud() -> void:
 	_player.joystick = joystick
 
 	var title := Label.new()
-	title.text = "THE UNDERGROUND v0.7"
+	title.text = "THE UNDERGROUND v0.8"
 	title.position = Vector2(24, 16)
 	title.add_theme_font_size_override("font_size", 28)
 	layer.add_child(title)
@@ -241,9 +245,12 @@ func _build_camera_and_hud() -> void:
 	shop.position = _trader_position
 	add_child(shop)
 	shop.setup(_player, scrap, layer, data)
+	var drone := Drone.new()
+	add_child(drone)
+	drone.setup(_player, scrap, layer, data, _hide_positions)
 	var quest := Quest.new()
 	add_child(quest)
-	quest.setup(_player, scrap, shop, layer, data, _spots)
+	quest.setup(_player, scrap, shop, layer, data, _spots, drone)
 	_add_rotate_notice(layer)
 
 

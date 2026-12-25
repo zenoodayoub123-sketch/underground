@@ -19,7 +19,7 @@ func _init() -> void:
 		if id.is_empty() or seen.has(id):
 			errors.append("missing or repeated step id: '%s'" % id)
 		seen[id] = true
-		if type not in ["talk", "collect", "sell", "find"] or not step.has("objective"):
+		if type not in ["talk", "collect", "sell", "find", "evade"] or not step.has("objective"):
 			errors.append("%s: bad type or no objective" % id)
 		if type == "talk" and not npcs.has(step.get("npc")):
 			errors.append("%s: unknown npc" % id)

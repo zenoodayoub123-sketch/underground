@@ -66,6 +66,13 @@ func _unhandled_input(event: InputEvent) -> void:
 		_on_tapped()
 
 
+## Takes all scrap without paying, when the player is caught.
+func confiscate() -> void:
+	for kind in KINDS:
+		inventory[kind] = 0
+	_refresh()
+
+
 ## Empties the inventory and returns what it is worth.
 func sell_all(prices: Dictionary) -> int:
 	var total := 0

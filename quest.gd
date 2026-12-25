@@ -4,6 +4,7 @@ extends Node3D
 const Player := preload("res://player.gd")
 const Scrap := preload("res://scrap.gd")
 const Shop := preload("res://shop.gd")
+const Drone := preload("res://drone.gd")
 const SaveData := preload("res://save_data.gd")
 const ActionButton := preload("res://action_button.gd")
 const Dialog := preload("res://dialog.gd")
@@ -14,6 +15,7 @@ const REACH := 2.2
 var _data: SaveData
 var _player: Player
 var _shop: Shop
+var _drone: Drone
 var _spots: Dictionary
 var _steps := Story.steps()
 var _talk := {}
@@ -25,7 +27,9 @@ var _item := MeshInstance3D.new()
 
 
 func setup(player: Player, scrap: Scrap, shop: Shop, layer: CanvasLayer,
-		data: SaveData, spots: Dictionary) -> void:
+		data: SaveData, spots: Dictionary,
+		drone: Drone) -> void:
+	_drone = drone
 	_data = data
 	_player = player
 	_shop = shop
@@ -65,6 +69,9 @@ func setup(player: Player, scrap: Scrap, shop: Shop, layer: CanvasLayer,
 
 func _process(delta: float) -> void:
 	var step := _step()
+	if step.get("type") == "evade" and _drone.dodged():
+		_complete(step)
+		return
 	for id: String in _talk:
 		var wanted: bool = id != "trader" or (step.get("type") == "talk" and step.get("npc") == id)
 		_talk[id].visible = wanted and _near(_npc_position(id))
@@ -131,6 +138,11 @@ func _on_inspect() -> void:
 
 func _refresh() -> void:
 	var step := _step()
+	# The drone patrols from its mission onwards, also in older finished saves.
+	var current := _steps.find(step) if not step.is_empty() else _steps.size()
+	for i in _steps.size():
+		if _steps[i]["type"] == "evade" and i <= current:
+			_drone.active = true
 	_item.visible = step.get("type") == "find"
 	if _item.visible:
 		_item.position = _spots[step["spot"]] + Vector3.UP * 0.6
