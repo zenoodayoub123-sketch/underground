@@ -6,7 +6,6 @@ const Joystick := preload("res://joystick.gd")
 const Character := preload("res://character.gd")
 const Sfx := preload("res://sfx.gd")
 
-const TURN_RATE := 12.0
 const STEP_SECONDS := 0.34
 
 var joystick: Joystick
@@ -44,9 +43,7 @@ func _physics_process(delta: float) -> void:
 	move_and_slide()
 
 	if input.length() > 0.1:
-		var target := atan2(input.x, input.y)
-		_model.rotation.y = lerp_angle(_model.rotation.y, target, TURN_RATE * delta)
-
+		_model.face(input)
 		_step -= delta
 		if _step <= 0.0:
 			_step = STEP_SECONDS

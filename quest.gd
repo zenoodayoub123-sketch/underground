@@ -159,7 +159,7 @@ func _refresh() -> void:
 	_marker.visible = step.has("npc") and step.get("type") != "collect"
 	if _marker.visible:
 		_marker.text = "!"
-		_marker.position = _npc_position(step["npc"]) + Vector3.UP * 3.25
+		_marker.position = _npc_position(step["npc"]) + Vector3.UP * 4.3
 
 	if step.is_empty():
 		_objective.text = Story.text("finished")
@@ -186,7 +186,7 @@ func _build_npc(npc: Dictionary) -> void:
 
 	var tag := Label3D.new()
 	tag.text = npc["name"]
-	tag.position = pos + Vector3.UP * 2.3
+	tag.position = pos + Vector3.UP * (body.height + 0.25)
 	tag.font_size = 64
 	tag.billboard = BaseMaterial3D.BILLBOARD_ENABLED
 	add_child(tag)
