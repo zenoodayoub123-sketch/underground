@@ -4,6 +4,8 @@ extends RefCounted
 const PATH := "user://save.cfg"
 const OLD_QUEST_PATH := "user://quest.cfg"
 const VERSION := 3
+## Web only: a second copy in localStorage, written at once, so a page reload cannot lose it.
+const BACKUP_KEY := "underground_save"
 
 var player_id := ""
 var coins := 0
@@ -27,6 +29,9 @@ func load_game() -> void:
 		_writable = false
 		push_warning("Load failed: %s" % error_string(error))
 		return
+	var backup := _read_backup()
+	if backup and backup.get_value("meta", "time", 0.0) > file.get_value("meta", "time", 0.0):
+		file = backup
 	coins = file.get_value("player", "coins", 0)
 	has_boots = file.get_value("player", "boots", false)
 	inventory = file.get_value("player", "inventory", {})
@@ -49,6 +54,7 @@ func save() -> void:
 		return
 	var file := ConfigFile.new()
 	file.set_value("meta", "version", VERSION)
+	file.set_value("meta", "time", Time.get_unix_time_from_system())
 	file.set_value("player", "id", player_id)
 	file.set_value("player", "coins", coins)
 	file.set_value("player", "boots", has_boots)
@@ -60,6 +66,34 @@ func save() -> void:
 	var error := file.save(PATH)
 	if error != OK:
 		push_warning("Save failed: %s" % error_string(error))
+	_write_backup()
+
+
+static func erase() -> void:
+	DirAccess.remove_absolute(PATH)
+	DirAccess.remove_absolute(OLD_QUEST_PATH)
+	if OS.has_feature("web"):
+		JavaScriptBridge.eval("try { localStorage.removeItem('%s') } catch (e) {}" % BACKUP_KEY)
+
+
+func _write_backup() -> void:
+	if not OS.has_feature("web"):
+		return
+	var text := JSON.stringify(FileAccess.get_file_as_string(PATH))
+	JavaScriptBridge.eval("try { localStorage.setItem('%s', %s) } catch (e) {}" % [BACKUP_KEY, text])
+
+
+## The localStorage copy, or null when there is none.
+func _read_backup() -> ConfigFile:
+	if not OS.has_feature("web"):
+		return null
+	var text: Variant = JavaScriptBridge.eval(
+			"(function () { try { return localStorage.getItem('%s') } catch (e) { return null } })()"
+			% BACKUP_KEY)
+	if not text is String:
+		return null
+	var file := ConfigFile.new()
+	return file if file.parse(text) == OK else null
 
 
 ## Versions 1 and 2 stored a single mission as a state number (version 1 in its own file).

@@ -102,7 +102,6 @@ func _on_reset() -> void:
 		_confirm = true
 		_reset.text = Story.text("reset_confirm")
 		return
-	DirAccess.remove_absolute(SaveData.PATH)
-	DirAccess.remove_absolute(SaveData.OLD_QUEST_PATH)
+	SaveData.erase()
 	get_tree().paused = false
 	get_tree().reload_current_scene()
