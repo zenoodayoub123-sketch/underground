@@ -15,6 +15,7 @@ const BODY := {
 const SHADER := """
 shader_type spatial;
 uniform sampler2D albedo : source_color, filter_linear;
+uniform vec3 tint : source_color = vec3(1.0);
 uniform float hip;
 uniform float shoulder;
 uniform float swing;
@@ -36,7 +37,7 @@ void vertex() {
 }
 
 void fragment() {
-	vec3 c = texture(albedo, UV).rgb;
+	vec3 c = texture(albedo, UV).rgb * tint;
 	ALBEDO = c * 0.85;
 	EMISSION = c * 0.48;
 	ROUGHNESS = 1.0;
@@ -53,7 +54,7 @@ var _walk := 0.0
 var _yaw := 0.0
 
 
-func setup(look: String) -> void:
+func setup(look: String, tint := Color.WHITE) -> void:
 	var body: Array = BODY[look]
 	height = body[0]
 
@@ -65,6 +66,7 @@ func setup(look: String) -> void:
 	var shader := Shader.new()
 	shader.code = SHADER
 	_material.shader = shader
+	_material.set_shader_parameter("tint", tint)
 	_material.set_shader_parameter("hip", body[1])
 	_material.set_shader_parameter("shoulder", body[2])
 	_material.set_shader_parameter("swing", body[3])

@@ -12,6 +12,7 @@ const Dialog := preload("res://dialog.gd")
 const Story := preload("res://story.gd")
 const Character := preload("res://character.gd")
 const Sfx := preload("res://sfx.gd")
+const Mission := preload("res://mission.gd")
 
 const REACH := 2.2
 
@@ -34,6 +35,9 @@ var _inspect := ActionButton.new()
 var _objective := Label.new()
 var _dialog := Dialog.new()
 var _marker := Label3D.new()
+var _mission := Mission.new()
+## The two answers of a "choose" step.
+var _choices: Array[ActionButton] = []
 var _item := MeshInstance3D.new()
 
 
@@ -83,6 +87,16 @@ func setup(player: Player, scrap: Scrap, shop: Shop, layer: CanvasLayer,
 	_marker.billboard = BaseMaterial3D.BILLBOARD_ENABLED
 	add_child(_marker)
 
+	add_child(_mission)
+	_mission.setup(player, layer, spots)
+	for i in 2:
+		var choice := ActionButton.new()
+		choice.setup("", i)
+		choice.offset_left = -520
+		choice.tapped.connect(_on_choice.bind(i))
+		layer.add_child(choice)
+		_choices.append(choice)
+
 	scrap.changed.connect(_on_collected)
 	shop.sold.connect(_on_sold)
 	_refresh()
@@ -95,6 +109,14 @@ func _process(delta: float) -> void:
 	var record := _near_record()
 	_listen.visible = record >= 0
 	var step := _step()
+	if _mission.run(step, delta):
+		_complete(step)
+		return
+	var choosing: bool = step.get("type") == "choose" and _near(_npc_position(step["npc"]))
+	for i in _choices.size():
+		_choices[i].visible = choosing
+		if choosing:
+			_choices[i].text = step["options"][i]["label"]
 	if step.get("type") == "evade" and _drone.dodged():
 		_complete(step)
 		return
@@ -104,7 +126,7 @@ func _process(delta: float) -> void:
 	for id: String in _talk:
 		var wanted: bool = id != "trader" or (step.get("type") == "talk" and step.get("npc") == id)
 		var here: bool = not _bodies.has(id) or _bodies[id][0].visible
-		_talk[id].visible = wanted and here and _near(_npc_position(id))
+		_talk[id].visible = wanted and here and not (choosing and step["npc"] == id) and _near(_npc_position(id))
 	_item.rotate_y(delta * 2.0)
 	_inspect.visible = _item.visible and _near(_item.position)
 
@@ -147,6 +169,20 @@ func _on_talk(id: String) -> void:
 		line = npc.get("idle", "")
 	if not line.is_empty():
 		_dialog.say([line], npc["name"], npc["look"])
+
+
+func _on_choice(index: int) -> void:
+	var step := _step()
+	if step.get("type") != "choose":
+		return
+	var option: Dictionary = step["options"][index]
+	_data.items[option["flag"]] = 1
+	var result := step.duplicate()
+	result["say"] = option["say"]
+	result["reward"] = option.get("reward", 0)
+	for choice in _choices:
+		choice.visible = false
+	_complete(result)
 
 
 func _on_collected() -> void:
@@ -211,7 +247,7 @@ func _near(pos: Vector3) -> bool:
 func _build_npc(id: String, npc: Dictionary) -> void:
 	var pos: Vector3 = _spots[npc["spot"]]
 	var body := Character.new()
-	body.setup(npc["look"])
+	body.setup(npc["look"], Color(npc.get("tint", "ffffff")))
 	body.position = pos
 	add_child(body)
 
@@ -248,6 +284,8 @@ func _place_npcs(current: int) -> void:
 	for id: String in _bodies:
 		var npc: Dictionary = Story.data()["npcs"][id]
 		var shown: bool = not npc.has("from") or current >= _index(npc["from"])
+		if npc.has("until") and current > _index(npc["until"]):
+			shown = false
 		var pos := _npc_position(id)
 		var body: Character = _bodies[id][0]
 		var tag: Label3D = _bodies[id][1]
@@ -349,6 +387,8 @@ func _on_listen() -> void:
 
 ## Where the current goal is, or Vector3.INF when there is none.
 func goal() -> Vector3:
+	if _mission.goal() != Vector3.INF:
+		return _mission.goal()
 	var step := _step()
 	if _item.visible:
 		return _item.position
