@@ -17,6 +17,8 @@ func _init() -> void:
 	for id: String in npcs:
 		if not map.contains(npcs[id]["spot"]):
 			errors.append("npc %s: spot not on map" % id)
+		if npcs[id].has("home") and not map.contains(npcs[id]["home"]):
+			errors.append("npc %s: home not on map" % id)
 	for step: Dictionary in Story.steps():
 		var id: String = step.get("id", "")
 		var type: String = step.get("type", "")

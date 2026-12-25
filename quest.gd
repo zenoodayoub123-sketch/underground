@@ -21,6 +21,9 @@ var _drone: Drone
 var _spots: Dictionary
 var _steps := Story.steps()
 var _talk := {}
+## Body and name tag of each character built here.
+var _bodies := {}
+var _rubble := Node3D.new()
 var _inspect := ActionButton.new()
 var _objective := Label.new()
 var _dialog := Dialog.new()
@@ -52,12 +55,13 @@ func setup(player: Player, scrap: Scrap, shop: Shop, layer: CanvasLayer,
 		layer.add_child(button)
 		_talk[id] = button
 		if id != "trader":
-			_build_npc(npcs[id])
+			_build_npc(id, npcs[id])
 
 	_inspect.setup(Story.text("inspect"))
 	_inspect.tapped.connect(_on_inspect)
 	layer.add_child(_inspect)
 	_build_item()
+	_build_rubble()
 
 	_marker.font_size = 140
 	_marker.modulate = Color(1.0, 0.85, 0.2)
@@ -79,7 +83,8 @@ func _process(delta: float) -> void:
 		return
 	for id: String in _talk:
 		var wanted: bool = id != "trader" or (step.get("type") == "talk" and step.get("npc") == id)
-		_talk[id].visible = wanted and _near(_npc_position(id))
+		var here: bool = not _bodies.has(id) or _bodies[id][0].visible
+		_talk[id].visible = wanted and here and _near(_npc_position(id))
 	_item.rotate_y(delta * 2.0)
 	_inspect.visible = _item.visible and _near(_item.position)
 
@@ -153,6 +158,7 @@ func _refresh() -> void:
 	for i in _steps.size():
 		if _steps[i]["type"] == "evade" and i <= current:
 			_drone.active = true
+	_place_npcs(current)
 	_item.visible = step.get("type") == "find"
 	if _item.visible:
 		_item.position = _spots[step["spot"]] + Vector3.UP * 0.6
@@ -170,14 +176,19 @@ func _refresh() -> void:
 
 
 func _npc_position(id: String) -> Vector3:
-	return _spots[Story.data()["npcs"][id]["spot"]]
+	var npc: Dictionary = Story.data()["npcs"][id]
+	if npc.has("home") and _data.quest_step != "":
+		var done := _index(_data.quest_step)
+		if done >= _index(npc["moves_after"]):
+			return _spots[npc["home"]]
+	return _spots[npc["spot"]]
 
 
 func _near(pos: Vector3) -> bool:
 	return Vector2(pos.x - _player.position.x, pos.z - _player.position.z).length() < REACH
 
 
-func _build_npc(npc: Dictionary) -> void:
+func _build_npc(id: String, npc: Dictionary) -> void:
 	var pos: Vector3 = _spots[npc["spot"]]
 	var body := Character.new()
 	body.setup(npc["look"])
@@ -190,6 +201,48 @@ func _build_npc(npc: Dictionary) -> void:
 	tag.font_size = 64
 	tag.billboard = BaseMaterial3D.BILLBOARD_ENABLED
 	add_child(tag)
+	_bodies[id] = [body, tag]
+
+
+## Fallen rocks around the trapped boy, until he is rescued.
+func _build_rubble() -> void:
+	var material := StandardMaterial3D.new()
+	material.albedo_color = Color(0.3, 0.24, 0.2)
+	# x, z, size. Kept low in front so the boy stays visible.
+	for rock: Array in [[-0.75, 0.35, 0.55], [-0.35, 0.75, 0.4], [0.3, 0.8, 0.5],
+			[0.75, 0.2, 0.7], [-0.7, -0.55, 0.8], [0.1, -0.75, 0.65]]:
+		var mesh := BoxMesh.new()
+		mesh.size = Vector3.ONE * rock[2]
+		mesh.material = material
+		var stone := MeshInstance3D.new()
+		stone.mesh = mesh
+		stone.position = Vector3(rock[0], rock[2] * 0.4, rock[1])
+		stone.rotation = Vector3(rock[0], rock[1] * 2.0, rock[2])
+		_rubble.add_child(stone)
+	_rubble.position = _spots[Story.data()["npcs"]["noah"]["spot"]]
+	add_child(_rubble)
+
+
+## Some characters appear later in the story and then move home.
+func _place_npcs(current: int) -> void:
+	for id: String in _bodies:
+		var npc: Dictionary = Story.data()["npcs"][id]
+		var shown: bool = not npc.has("from") or current >= _index(npc["from"])
+		var pos := _npc_position(id)
+		var body: Character = _bodies[id][0]
+		var tag: Label3D = _bodies[id][1]
+		body.visible = shown
+		tag.visible = shown
+		body.position = pos
+		tag.position = pos + Vector3.UP * (body.height + 0.25)
+	_rubble.visible = current <= _index("rescue_noah")
+
+
+func _index(id: String) -> int:
+	for i in _steps.size():
+		if _steps[i]["id"] == id:
+			return i
+	return -1
 
 
 func _build_item() -> void:

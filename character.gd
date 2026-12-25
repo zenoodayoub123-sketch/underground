@@ -2,7 +2,7 @@ extends Node3D
 ## A 3D character. The models are static meshes; the walk is done in a shader,
 ## using leg and arm weights stored in each model's second UV channel.
 
-const LOOKS: Array[String] = ["hero", "sami", "trader", "layla"]
+const LOOKS: Array[String] = ["hero", "sami", "trader", "layla", "noah"]
 ## For each look: world height, hip height, shoulder height (both as a fraction
 ## of the body) and how far the limbs swing.
 const BODY := {
@@ -10,6 +10,7 @@ const BODY := {
 	"sami": [2.25, 0.28, 0.58, 1.0],
 	"layla": [2.25, 0.33, 0.55, 1.0],
 	"trader": [2.6, 0.22, 0.62, 0.45],
+	"noah": [1.75, 0.29, 0.60, 1.0],
 }
 const SHADER := """
 shader_type spatial;
@@ -36,8 +37,8 @@ void vertex() {
 
 void fragment() {
 	vec3 c = texture(albedo, UV).rgb;
-	ALBEDO = c * 0.75;
-	EMISSION = c * 0.3;
+	ALBEDO = c * 0.85;
+	EMISSION = c * 0.48;
 	ROUGHNESS = 1.0;
 	SPECULAR = 0.1;
 }
