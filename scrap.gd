@@ -3,12 +3,14 @@ extends Node
 
 signal changed
 
+const Prop := preload("res://prop.gd")
 const ActionButton := preload("res://action_button.gd")
 const Story := preload("res://story.gd")
 const Sfx := preload("res://sfx.gd")
 
 const KINDS: Array[String] = ["Metal", "Wire", "Battery"]
-const COLORS: Array[Color] = [Color(0.7, 0.75, 0.8), Color(0.9, 0.45, 0.2), Color(0.35, 0.9, 0.4)]
+## Model size for each kind, in the same order.
+const SIZES: Array[float] = [0.9, 0.9, 0.7]
 const REACH := 1.6
 const RESPAWN_SECONDS := 30.0
 
@@ -103,17 +105,10 @@ func _collect(item: MeshInstance3D) -> void:
 
 
 func _spawn(pos: Vector3, kind: int) -> void:
-	var material := StandardMaterial3D.new()
-	material.albedo_color = COLORS[kind]
-	material.emission_enabled = true
-	material.emission = COLORS[kind]
-	material.emission_energy_multiplier = 0.4
-	var mesh := BoxMesh.new()
-	mesh.size = Vector3(0.5, 0.5, 0.5)
-	mesh.material = material
 	var item := MeshInstance3D.new()
-	item.mesh = mesh
-	item.position = pos + Vector3.UP * 0.5
+	item.mesh = Prop.mesh_of(KINDS[kind].to_lower())
+	item.scale = Vector3.ONE * SIZES[kind]
+	item.position = pos + Vector3.UP * 0.15
 	item.set_meta("kind", KINDS[kind])
 	add_child(item)
 	_items.append(item)

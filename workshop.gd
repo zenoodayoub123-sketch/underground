@@ -1,6 +1,7 @@
 extends Node3D
 ## The bag screen, crafting at the workbench and using the jammer.
 
+const Prop := preload("res://prop.gd")
 const Player := preload("res://player.gd")
 const Scrap := preload("res://scrap.gd")
 const SaveData := preload("res://save_data.gd")
@@ -143,18 +144,15 @@ func _refresh() -> void:
 
 
 func _build_bench() -> void:
-	var material := StandardMaterial3D.new()
-	material.albedo_color = Color(0.5, 0.35, 0.2)
-	var mesh := BoxMesh.new()
-	mesh.size = Vector3(1.4, 0.7, 0.8)
-	mesh.material = material
-	var bench := MeshInstance3D.new()
-	bench.mesh = mesh
-	bench.position.y = 0.35
+	var bench := Prop.make("bench", 2.0)
+	bench.position.z = -1.0
 	add_child(bench)
+	var solid := Prop.blocker(Vector3(1.9, 1.0, 0.9))
+	solid.position.z = -1.0
+	add_child(solid)
 	var tag := Label3D.new()
 	tag.text = Story.text("workshop")
-	tag.position.y = 1.6
+	tag.position.y = 2.0
 	tag.font_size = 64
 	tag.billboard = BaseMaterial3D.BILLBOARD_ENABLED
 	add_child(tag)

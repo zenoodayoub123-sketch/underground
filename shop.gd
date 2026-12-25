@@ -3,6 +3,7 @@ extends Node3D
 
 signal sold
 
+const Prop := preload("res://prop.gd")
 const Player := preload("res://player.gd")
 const Scrap := preload("res://scrap.gd")
 const SaveData := preload("res://save_data.gd")
@@ -89,6 +90,12 @@ func _apply() -> void:
 
 
 func _build_trader() -> void:
+	var stall := Prop.make("stall", 2.8)
+	stall.position.z = -1.6
+	add_child(stall)
+	var solid := Prop.blocker(Vector3(2.7, 1.2, 1.4))
+	solid.position.z = -1.6
+	add_child(solid)
 	var npc: Dictionary = Story.data()["npcs"]["trader"]
 	var body := Character.new()
 	body.setup(npc["look"])

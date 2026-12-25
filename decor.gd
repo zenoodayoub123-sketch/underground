@@ -1,27 +1,13 @@
 extends Node3D
-## Warm industrial dressing for the start area: pipes, barrels and crates.
+## Warm industrial dressing for the start area: barrels and crates.
 
 const TILE := 2.0
-const FIRST_ROW := 14
 var _rust := _material(Color(0.55, 0.27, 0.12), 0.6, 0.6)
-var _copper := _material(Color(0.72, 0.45, 0.22), 0.8, 0.4)
 var _wood := _material(Color(0.45, 0.3, 0.16), 0.0, 0.9)
 var _band := _material(Color(0.16, 0.13, 0.11), 0.7, 0.5)
 
 
 func build(map: Array[String]) -> void:
-	# Pipes go on wall faces that look toward the camera.
-	for z in range(FIRST_ROW, map.size() - 1):
-		for x in map[z].length():
-			if map[z][x] != "#" or map[z + 1][x] == "#":
-				continue
-			var face := Vector3(x * TILE, 0.0, z * TILE + 1.12)
-			var pipe := _cylinder(0.11, TILE, _copper, face + Vector3.UP * 1.55)
-			pipe.rotation_degrees.z = 90.0
-			if x % 2 == 0:
-				_cylinder(0.08, 1.55, _rust, face + Vector3(0.5, 0.78, 0.0))
-				_cylinder(0.14, 0.12, _band, face + Vector3(0.5, 1.55, 0.0))
-
 	for z in map.size():
 		for x in map[z].length():
 			var pos := Vector3(x * TILE, 0.0, z * TILE)

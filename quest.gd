@@ -1,6 +1,7 @@
 extends Node3D
 ## Runs the steps in story.json: talk, collect, sell and find.
 
+const Prop := preload("res://prop.gd")
 const Player := preload("res://player.gd")
 const Scrap := preload("res://scrap.gd")
 const Shop := preload("res://shop.gd")
@@ -74,6 +75,7 @@ func setup(player: Player, scrap: Scrap, shop: Shop, layer: CanvasLayer,
 	_build_item()
 	_build_rubble()
 	_build_gate()
+	_build_generator()
 	_build_records()
 
 	_marker.font_size = 140
@@ -280,16 +282,11 @@ func _build_item() -> void:
 
 
 func _build_gate() -> void:
-	var material := StandardMaterial3D.new()
-	material.albedo_color = Color(0.8, 0.55, 0.1)
-	var mesh := BoxMesh.new()
-	mesh.size = Vector3(2.0, 2.0, 0.4)
-	mesh.material = material
-	var door := MeshInstance3D.new()
-	door.mesh = mesh
+	var door := Prop.make("gate", 2.4)
+	door.position.y = -1.0
 	_gate.add_child(door)
 	var shape := BoxShape3D.new()
-	shape.size = mesh.size
+	shape.size = Vector3(2.0, 2.0, 0.4)
 	var collision := CollisionShape3D.new()
 	collision.shape = shape
 	_gate.add_child(collision)
@@ -357,3 +354,14 @@ func _update_compass() -> void:
 	if absf(away.x) > 3.0:
 		parts.append("شرق" if away.x > 0.0 else "غرب")
 	_compass.text = "" if parts.is_empty() else "الاتجاه: %s" % " ".join(parts)
+
+
+func _build_generator() -> void:
+	# Behind the spot, so the player stands in front of it.
+	var spot: Vector3 = _spots["G"] + Vector3(0.0, 0.0, -1.0)
+	var model := Prop.make("generator", 2.6)
+	model.position = spot
+	add_child(model)
+	var solid := Prop.blocker(Vector3(2.4, 1.4, 1.3))
+	solid.position = spot
+	add_child(solid)

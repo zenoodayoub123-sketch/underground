@@ -110,10 +110,11 @@ func _flicker_lamps() -> void:
 
 
 func _build_map() -> void:
-	var floor_mesh := _box_mesh(Vector3(TILE, 0.2, TILE), Color(0.34, 0.27, 0.22))
-	_add_grime(floor_mesh.material)
-	var wall_mesh := _box_mesh(Vector3(TILE, 2.0, TILE), Color(0.55, 0.33, 0.21))
-	_add_grime(wall_mesh.material)
+	var floor_mesh := _box_mesh(Vector3(TILE, 0.2, TILE), Color(0.75, 0.72, 0.7))
+	_paint(floor_mesh.material, "res://tex_floor.jpg", 0.25, Vector3.ZERO)
+	var wall_mesh := _box_mesh(Vector3(TILE, 2.0, TILE), Color(0.9, 0.86, 0.82))
+	# Offset so one framed panel lines up with each wall block.
+	_paint(wall_mesh.material, "res://tex_wall.jpg", 0.5, Vector3(0.5, 0.0, 0.5))
 	var floors := {}
 	var walls := {}
 	var wall_body := StaticBody3D.new()
@@ -149,22 +150,13 @@ func _build_map() -> void:
 	_add_batches(wall_mesh, walls)
 
 
-## Procedural stains so floors and walls are not flat colours.
-func _add_grime(material: StandardMaterial3D) -> void:
-	var noise := FastNoiseLite.new()
-	noise.frequency = 0.03
-	noise.fractal_octaves = 4
-	var ramp := Gradient.new()
-	ramp.set_color(0, Color(0.55, 0.45, 0.4))
-	ramp.set_color(1, Color(1.15, 1.05, 0.95))
-	var texture := NoiseTexture2D.new()
-	texture.noise = noise
-	texture.color_ramp = ramp
-	texture.seamless = true
-	material.albedo_texture = texture
+func _paint(material: StandardMaterial3D, path: String, scale_by: float,
+		offset: Vector3) -> void:
+	material.albedo_texture = load(path)
 	material.uv1_triplanar = true
 	material.uv1_world_triplanar = true
-	material.uv1_scale = Vector3.ONE * 0.25
+	material.uv1_scale = Vector3.ONE * scale_by
+	material.uv1_offset = offset
 
 
 func _box_mesh(size: Vector3, color: Color) -> BoxMesh:
@@ -247,7 +239,7 @@ func _build_camera_and_hud() -> void:
 	_player.joystick = joystick
 
 	var title := Label.new()
-	title.text = "THE UNDERGROUND v0.17"
+	title.text = "THE UNDERGROUND v0.18"
 	title.position = Vector2(24, 16)
 	title.add_theme_font_size_override("font_size", 28)
 	layer.add_child(title)
