@@ -45,11 +45,12 @@ func _ready() -> void:
 
 	var open := ActionButton.new()
 	open.setup(Story.text("menu"))
-	open.set_anchors_preset(Control.PRESET_CENTER_TOP)
-	open.offset_left = -290
-	open.offset_right = -110
-	open.offset_top = 12
-	open.offset_bottom = 82
+	open.set_anchors_preset(Control.PRESET_TOP_RIGHT)
+	open.add_theme_font_size_override("font_size", 26)
+	open.offset_left = -316
+	open.offset_right = -176
+	open.offset_top = 116
+	open.offset_bottom = 174
 	open.visible = true
 	open.process_mode = Node.PROCESS_MODE_PAUSABLE
 	open.tapped.connect(_open)

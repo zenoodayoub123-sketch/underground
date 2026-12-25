@@ -34,7 +34,7 @@ func setup(player: Player, scrap: Scrap, drone: Drone, layer: CanvasLayer,
 
 	_panel.anchor_left = 0.2
 	_panel.anchor_right = 0.8
-	_panel.offset_top = 100
+	_panel.offset_top = 184
 	var style := StyleBoxFlat.new()
 	style.bg_color = Color(0.05, 0.04, 0.06, 0.96)
 	style.set_corner_radius_all(20)
@@ -61,11 +61,12 @@ func setup(player: Player, scrap: Scrap, drone: Drone, layer: CanvasLayer,
 	_panel.visible = false
 
 	_bag.setup(Story.text("bag"))
-	_bag.set_anchors_preset(Control.PRESET_CENTER_TOP)
-	_bag.offset_left = -90
-	_bag.offset_right = 90
-	_bag.offset_top = 12
-	_bag.offset_bottom = 82
+	_bag.set_anchors_preset(Control.PRESET_TOP_RIGHT)
+	_bag.add_theme_font_size_override("font_size", 26)
+	_bag.offset_left = -164
+	_bag.offset_right = -24
+	_bag.offset_top = 116
+	_bag.offset_bottom = 174
 	_bag.visible = true
 	_bag.tapped.connect(_toggle)
 

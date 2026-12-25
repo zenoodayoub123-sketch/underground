@@ -95,7 +95,7 @@ func _build_trader() -> void:
 	add_child(body)
 	var tag := Label3D.new()
 	tag.text = Story.data()["npcs"]["trader"]["name"]
-	tag.position.y = 2.45
+	tag.position.y = 2.75
 	tag.font_size = 64
 	tag.billboard = BaseMaterial3D.BILLBOARD_ENABLED
 	add_child(tag)

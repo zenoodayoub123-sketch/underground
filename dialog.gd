@@ -7,6 +7,7 @@ const PAUSE := 4.0
 var _lines: Array = []
 var _name := Label.new()
 var _label := Label.new()
+var _face := TextureRect.new()
 var _timer := Timer.new()
 var _typing: Tween
 
@@ -15,8 +16,8 @@ func _ready() -> void:
 	mouse_filter = Control.MOUSE_FILTER_IGNORE
 	anchor_left = 0.18
 	anchor_right = 0.82
-	offset_top = 130
-	offset_bottom = 130
+	offset_top = 190
+	offset_bottom = 190
 	var style := StyleBoxFlat.new()
 	style.bg_color = Color(0.05, 0.04, 0.06, 0.92)
 	style.border_color = Color(1.0, 0.65, 0.3, 0.8)
@@ -30,7 +31,17 @@ func _ready() -> void:
 
 	var box := VBoxContainer.new()
 	box.add_theme_constant_override("separation", 6)
-	add_child(box)
+	box.size_flags_horizontal = Control.SIZE_EXPAND_FILL
+	var row := HBoxContainer.new()
+	row.add_theme_constant_override("separation", 20)
+	add_child(row)
+	row.add_child(box)
+	# The speaker's portrait sits on the right, where Arabic reading starts.
+	_face.expand_mode = TextureRect.EXPAND_IGNORE_SIZE
+	_face.stretch_mode = TextureRect.STRETCH_KEEP_ASPECT_CENTERED
+	_face.custom_minimum_size = Vector2(150, 150)
+	_face.size_flags_vertical = Control.SIZE_SHRINK_CENTER
+	row.add_child(_face)
 	_name.horizontal_alignment = HORIZONTAL_ALIGNMENT_CENTER
 	_name.add_theme_font_size_override("font_size", 26)
 	_name.add_theme_color_override("font_color", Color(1.0, 0.72, 0.35))
@@ -48,7 +59,10 @@ func _ready() -> void:
 	visible = false
 
 
-func say(lines: Array, speaker: String = "") -> void:
+func say(lines: Array, speaker: String = "", look: String = "") -> void:
+	_face.visible = not look.is_empty()
+	if _face.visible:
+		_face.texture = load("res://face_%s.png" % look)
 	_lines = lines.duplicate()
 	_name.text = speaker
 	_name.visible = not speaker.is_empty()

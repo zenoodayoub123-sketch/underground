@@ -104,7 +104,8 @@ func _complete(step: Dictionary) -> void:
 		_shop.add_coins(int(step["reward"]))
 	if step.has("say"):
 		var speaker: String = Story.data()["npcs"].get(step.get("npc", ""), {}).get("name", "")
-		_dialog.say(step["say"], speaker)
+		_dialog.say(step["say"], speaker,
+				Story.data()["npcs"].get(step.get("npc", ""), {}).get("look", ""))
 	_data.save()
 	_refresh()
 
@@ -120,7 +121,7 @@ func _on_talk(id: String) -> void:
 	if line.is_empty():
 		line = npc.get("idle", "")
 	if not line.is_empty():
-		_dialog.say([line], npc["name"])
+		_dialog.say([line], npc["name"], npc["look"])
 
 
 func _on_collected() -> void:
@@ -158,7 +159,7 @@ func _refresh() -> void:
 	_marker.visible = step.has("npc") and step.get("type") != "collect"
 	if _marker.visible:
 		_marker.text = "!"
-		_marker.position = _npc_position(step["npc"]) + Vector3.UP * 2.9
+		_marker.position = _npc_position(step["npc"]) + Vector3.UP * 3.25
 
 	if step.is_empty():
 		_objective.text = Story.text("finished")
