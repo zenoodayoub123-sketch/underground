@@ -46,6 +46,7 @@ jobs:
         run: |
           godot=$HOME/godot/Godot_v$GODOT-stable_linux.x86_64
           mkdir -p $RUNNER_TEMP/web
+          wget -q -O font.ttf https://raw.githubusercontent.com/google/fonts/main/ofl/tajawal/Tajawal-Bold.ttf
           $godot --headless --path . --import
           $godot --headless --path . --script check_story.gd
           $godot --headless --path . --quit-after 120 2>&1 | tee $RUNNER_TEMP/run.log
