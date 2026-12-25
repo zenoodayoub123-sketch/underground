@@ -90,6 +90,8 @@ func setup(player: Player, scrap: Scrap, shop: Shop, layer: CanvasLayer,
 
 func _process(delta: float) -> void:
 	_update_compass()
+	for entry: Array in _records:
+		entry[0].rotate_y(delta)
 	var record := _near_record()
 	_listen.visible = record >= 0
 	var step := _step()
@@ -296,19 +298,28 @@ func _build_gate() -> void:
 
 func _build_records() -> void:
 	var records: Array = Story.data()["records"]
-	var material := StandardMaterial3D.new()
-	material.albedo_color = Color(0.8, 0.4, 1.0)
-	material.emission_enabled = true
-	material.emission = Color(0.8, 0.4, 1.0)
+	# A purple patch under each recorder so it can be spotted from far away.
+	var glow := StandardMaterial3D.new()
+	glow.albedo_color = Color(0.8, 0.4, 1.0)
+	glow.emission_enabled = true
+	glow.emission = Color(0.8, 0.4, 1.0)
+	var disc := CylinderMesh.new()
+	disc.top_radius = 0.45
+	disc.bottom_radius = 0.45
+	disc.height = 0.04
+	disc.material = glow
+	var recorder := Prop.mesh_of("recorder")
 	for i in records.size():
 		if _data.items.get("record%d" % i, 0) > 0:
 			continue
-		var mesh := PrismMesh.new()
-		mesh.size = Vector3(0.45, 0.45, 0.2)
-		mesh.material = material
 		var item := MeshInstance3D.new()
-		item.mesh = mesh
-		item.position = _spots[records[i]["spot"]] + Vector3.UP * 0.6
+		item.mesh = recorder
+		item.scale = Vector3.ONE * 0.9
+		item.position = _spots[records[i]["spot"]] + Vector3.UP * 0.2
+		var patch := MeshInstance3D.new()
+		patch.mesh = disc
+		patch.position.y = -0.18
+		item.add_child(patch)
 		add_child(item)
 		_records.append([item, i])
 

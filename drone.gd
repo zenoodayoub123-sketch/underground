@@ -1,6 +1,7 @@
 extends Node3D
 ## Patrol drone: watches a cone ahead. Being seen too long raises the alarm.
 
+const Prop := preload("res://prop.gd")
 const Player := preload("res://player.gd")
 const Scrap := preload("res://scrap.gd")
 const SaveData := preload("res://save_data.gd")
@@ -12,6 +13,8 @@ const VIEW := 5.0
 const HALF_ANGLE := 0.6
 const SPOT_SECONDS := 0.7
 const HIDE_REACH := 0.9
+## A player who stops this close to a shelter slips inside it.
+const ENTER_REACH := 1.4
 const DODGE_REACH := 4.5
 const JAM_SECONDS := 8.0
 
@@ -38,6 +41,8 @@ var _wait := 0.0
 var _alarm := 0.0
 var _jammed := 0.0
 var _hum := AudioStreamPlayer.new()
+## One material per shelter, so only the occupied one turns see-through.
+var _shelters: Array[StandardMaterial3D] = []
 
 
 func setup(player: Player, scrap: Scrap, layer: CanvasLayer, data: SaveData,
@@ -53,23 +58,11 @@ func setup(player: Player, scrap: Scrap, layer: CanvasLayer, data: SaveData,
 	_hum.stream = sound
 	add_child(_hum)
 
-	var metal := StandardMaterial3D.new()
-	metal.albedo_color = Color(0.25, 0.27, 0.32)
-	var hull := SphereMesh.new()
-	hull.radius = 0.45
-	hull.height = 0.5
-	hull.material = metal
-	_part(hull, Vector3.ZERO)
-	var red := StandardMaterial3D.new()
-	red.albedo_color = Color.RED
-	red.emission_enabled = true
-	red.emission = Color.RED
-	red.emission_energy_multiplier = 4.0
-	var eye := SphereMesh.new()
-	eye.radius = 0.14
-	eye.height = 0.28
-	eye.material = red
-	_part(eye, Vector3(0, 0, -0.42))
+	var model := Prop.make("drone", 1.4)
+	# The model looks along +Z, while look_at turns -Z to the heading.
+	model.rotation.y = PI
+	model.position.y = -0.45
+	_body.add_child(model)
 	_body.position = _ends[0] + Vector3.UP * 1.8
 	add_child(_body)
 
@@ -147,6 +140,19 @@ func _physics_process(delta: float) -> void:
 		_status.text = Story.text("hidden")
 
 
+func _process(delta: float) -> void:
+	for i in _shelters.size():
+		var away := _flat(_hides[i] - _player.position)
+		var still := _player.velocity.length() < 0.1
+		if still and away.length() < ENTER_REACH:
+			_player.position += away * minf(delta * 8.0, 1.0)
+		var inside := away.length() < HIDE_REACH
+		var skin := _shelters[i]
+		skin.transparency = (BaseMaterial3D.TRANSPARENCY_ALPHA if inside
+				else BaseMaterial3D.TRANSPARENCY_DISABLED)
+		skin.albedo_color.a = 0.35 if inside else 1.0
+
+
 func _patrol(delta: float) -> void:
 	if _wait > 0.0:
 		_wait -= delta
@@ -213,13 +219,6 @@ func _flat(v: Vector3) -> Vector3:
 	return Vector3(v.x, 0.0, v.z)
 
 
-func _part(mesh: Mesh, pos: Vector3) -> void:
-	var instance := MeshInstance3D.new()
-	instance.mesh = mesh
-	instance.position = pos
-	_body.add_child(instance)
-
-
 ## Hiding places are always shown, so the player can learn where they are.
 func _add_hide(pos: Vector3) -> void:
 	var material := StandardMaterial3D.new()
@@ -227,15 +226,22 @@ func _add_hide(pos: Vector3) -> void:
 	material.emission_enabled = true
 	material.emission = Color(0.1, 0.5, 0.45)
 	var mesh := BoxMesh.new()
-	mesh.size = Vector3(1.5, 0.04, 1.5)
+	mesh.size = Vector3(1.2, 0.04, 1.0)
 	mesh.material = material
 	var pad := MeshInstance3D.new()
 	pad.mesh = mesh
 	pad.position = pos + Vector3.UP * 0.03
 	add_child(pad)
+	var shelter := Prop.make("shelter", 2.2)
+	shelter.position = pos + Vector3(0.0, 0.0, -0.2)
+	add_child(shelter)
+	var mesh_node := shelter.find_children("*", "MeshInstance3D", true, false)[0] as MeshInstance3D
+	var skin := mesh_node.get_active_material(0).duplicate() as StandardMaterial3D
+	mesh_node.material_override = skin
+	_shelters.append(skin)
 	var tag := Label3D.new()
 	tag.text = Story.text("hide_spot")
-	tag.position = pos + Vector3.UP * 0.9
+	tag.position = pos + Vector3.UP * 2.5
 	tag.font_size = 48
 	tag.billboard = BaseMaterial3D.BILLBOARD_ENABLED
 	add_child(tag)
