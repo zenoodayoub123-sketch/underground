@@ -13,6 +13,7 @@ const HALF_ANGLE := 0.6
 const SPOT_SECONDS := 0.7
 const HIDE_REACH := 0.9
 const DODGE_REACH := 4.5
+const JAM_SECONDS := 8.0
 
 var active := false:
 	set(value):
@@ -34,6 +35,7 @@ var _heading := Vector3.RIGHT
 var _suspicion := 0.0
 var _wait := 0.0
 var _alarm := 0.0
+var _jammed := 0.0
 
 
 func setup(player: Player, scrap: Scrap, layer: CanvasLayer, data: SaveData,
@@ -89,6 +91,17 @@ func setup(player: Player, scrap: Scrap, layer: CanvasLayer, data: SaveData,
 	active = false
 
 
+func can_jam(from: Vector3, reach: float) -> bool:
+	return active and _jammed <= 0.0 and _flat(_body.position - from).length() < reach
+
+
+## Blinds and stops the drone for a while.
+func jam() -> void:
+	_jammed = JAM_SECONDS
+	_suspicion = 0.0
+	_cone.clear_surfaces()
+
+
 ## True while the player is hidden and the drone is passing close by.
 func dodged() -> bool:
 	return active and _hidden() and _flat(_body.position - _player.position).length() < DODGE_REACH
@@ -99,6 +112,10 @@ func _physics_process(delta: float) -> void:
 	_status.text = ""
 	_flash.color.a = 0.0
 	if not active:
+		return
+	if _jammed > 0.0:
+		_jammed -= delta
+		_status.text = Story.text("jammed")
 		return
 	_patrol(delta)
 	var seen := _alarm <= 0.0 and not _hidden() and _sees_player()

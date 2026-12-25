@@ -12,6 +12,7 @@ const Quest := preload("res://quest.gd")
 
 const Decor := preload("res://decor.gd")
 const Drone := preload("res://drone.gd")
+const Workshop := preload("res://workshop.gd")
 
 const SaveData := preload("res://save_data.gd")
 const Story := preload("res://story.gd")
@@ -20,18 +21,18 @@ const TILE := 2.0
 ## Tiles per batch side. Small batches keep each one under the renderer's light limit.
 const CHUNK := 4
 const CAMERA_OFFSET := Vector3(0.0, 9.0, 7.0)
-## '#' wall, '.' floor, 'L' floor with lamp, 'P' player start, 'S' scrap, 'T' trader, 'M' guide, 'B' strange battery, 'H' hiding spot
+## '#' wall, '.' floor, 'L' floor with lamp, 'P' player start, 'S' scrap, 'T' trader, 'M' guide, 'B' strange battery, 'H' hiding spot, 'W' workbench, 'Y' Layla, 'G' generator
 const MAP: Array[String] = [
 	"###############",
 	"#L.S..#.....L.#",
-	"#.....#...B.S.#",
+	"#.G...#...B.S.#",
 	"#..##....###..#",
 	"#.H##.H..###H.#",
 	"#.S....L...S..#",
 	"####.#####S####",
 	"#....#.T.#...S#",
-	"#.L.......#.L.#",
-	"#S...#.PM#....#",
+	"#.LW......#.L.#",
+	"#S..Y#.PM#....#",
 	"#..S.#...#.S..#",
 	"###############",
 ]
@@ -234,7 +235,7 @@ func _build_camera_and_hud() -> void:
 	_player.joystick = joystick
 
 	var title := Label.new()
-	title.text = "THE UNDERGROUND v0.8"
+	title.text = "THE UNDERGROUND v0.9"
 	title.position = Vector2(24, 16)
 	title.add_theme_font_size_override("font_size", 28)
 	layer.add_child(title)
@@ -251,6 +252,9 @@ func _build_camera_and_hud() -> void:
 	var quest := Quest.new()
 	add_child(quest)
 	quest.setup(_player, scrap, shop, layer, data, _spots, drone)
+	var workshop := Workshop.new()
+	add_child(workshop)
+	workshop.setup(_player, scrap, drone, layer, data, _spots["W"])
 	_add_rotate_notice(layer)
 
 

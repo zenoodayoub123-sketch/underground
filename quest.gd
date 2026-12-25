@@ -72,6 +72,9 @@ func _process(delta: float) -> void:
 	if step.get("type") == "evade" and _drone.dodged():
 		_complete(step)
 		return
+	if step.get("type") == "craft" and _data.items.get(step["item"], 0) > 0:
+		_complete(step)
+		return
 	for id: String in _talk:
 		var wanted: bool = id != "trader" or (step.get("type") == "talk" and step.get("npc") == id)
 		_talk[id].visible = wanted and _near(_npc_position(id))
@@ -91,6 +94,9 @@ func _step() -> Dictionary:
 func _complete(step: Dictionary) -> void:
 	_data.quest_step = step["id"]
 	_data.quest_progress = 0
+	if step.has("uses"):
+		var item: String = step["uses"]
+		_data.items[item] = maxi(_data.items.get(item, 0) - 1, 0)
 	if step.has("reward"):
 		_shop.add_coins(int(step["reward"]))
 	if step.has("say"):

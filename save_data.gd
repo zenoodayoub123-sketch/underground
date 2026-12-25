@@ -9,6 +9,8 @@ var player_id := ""
 var coins := 0
 var has_boots := false
 var inventory := {}
+## Crafted items and how many of each.
+var items := {}
 ## Id of the last completed story step.
 var quest_step := ""
 var quest_progress := 0
@@ -26,6 +28,7 @@ func load_game() -> void:
 	coins = file.get_value("player", "coins", 0)
 	has_boots = file.get_value("player", "boots", false)
 	inventory = file.get_value("player", "inventory", {})
+	items = file.get_value("player", "items", {})
 	player_id = file.get_value("player", "id", "")
 	if player_id.is_empty():
 		player_id = "%08x%08x" % [randi(), randi()]
@@ -47,6 +50,7 @@ func save() -> void:
 	file.set_value("player", "coins", coins)
 	file.set_value("player", "boots", has_boots)
 	file.set_value("player", "inventory", inventory)
+	file.set_value("player", "items", items)
 	file.set_value("quest", "step", quest_step)
 	file.set_value("quest", "progress", quest_progress)
 	var error := file.save(PATH)

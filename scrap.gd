@@ -66,6 +66,13 @@ func _unhandled_input(event: InputEvent) -> void:
 		_on_tapped()
 
 
+## Uses up scrap for a recipe.
+func spend(needs: Dictionary) -> void:
+	for kind: String in needs:
+		inventory[kind] -= int(needs[kind])
+	_refresh()
+
+
 ## Takes all scrap without paying, when the player is caught.
 func confiscate() -> void:
 	for kind in KINDS:
